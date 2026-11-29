@@ -1,7 +1,7 @@
 package moze_intel.projecte.emc.mappers.recipe;
 
+import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 import moze_intel.projecte.api.mapper.recipe.RecipeTypeMapper;
 import moze_intel.projecte.config.PEConfigTranslations;
@@ -36,12 +36,16 @@ public class SmithingRecipeMapper extends BaseRecipeTypeMapper {
 
 	@Override
 	protected Collection<Ingredient> getIngredients(Recipe<?> recipe) {
-		//Smithing recipes don't implement getIngredient with the inputs, so we need to fake it
+		List<Ingredient> ingredients = new ArrayList<>(3);
 		if (recipe instanceof SmithingTransformRecipe transformRecipe) {
-			return List.of(transformRecipe.base, transformRecipe.addition, transformRecipe.template);
+			ingredients.add(transformRecipe.baseIngredient());
+			transformRecipe.additionIngredient().ifPresent(ingredients::add);
+			transformRecipe.templateIngredient().ifPresent(ingredients::add);
 		} else if (recipe instanceof SmithingTrimRecipe trimRecipe) {
-			return List.of(trimRecipe.base, trimRecipe.addition, trimRecipe.template);
+			ingredients.add(trimRecipe.baseIngredient());
+			trimRecipe.additionIngredient().ifPresent(ingredients::add);
+			trimRecipe.templateIngredient().ifPresent(ingredients::add);
 		}
-		return Collections.emptyList();
+		return ingredients;
 	}
 }

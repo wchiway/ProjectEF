@@ -3,7 +3,6 @@ package moze_intel.projecte.emc.components.processor;
 import java.util.function.ToLongFunction;
 import moze_intel.projecte.api.ItemInfo;
 import moze_intel.projecte.api.components.DataComponentProcessor;
-import moze_intel.projecte.api.components.IComponentProcessorHelper;
 import moze_intel.projecte.api.proxy.IEMCProxy;
 import moze_intel.projecte.config.PEConfigTranslations;
 import net.minecraft.core.component.DataComponentPatch;
@@ -15,7 +14,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.FireworkExplosion;
 import net.minecraft.world.item.component.Fireworks;
-import net.minecraft.world.item.crafting.FireworkRocketRecipe;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Range;
@@ -27,7 +25,6 @@ public class FireworkProcessor extends PersistentComponentProcessor<Fireworks> {
 	public static final FireworkProcessor INSTANCE = new FireworkProcessor();
 	private static final ResourceKey<Item> FIREWORK_ROCKET = BuiltInRegistries.ITEM.getResourceKey(Items.FIREWORK_ROCKET).orElseThrow();
 
-	//Lookup min emc value for these ingredients, so that if any mods expand on them with ATs, we can make use of it
 	private long powderEmc;
 
 	@Override
@@ -57,7 +54,6 @@ public class FireworkProcessor extends PersistentComponentProcessor<Fireworks> {
 		}
 
 		for (FireworkExplosion explosion : fireworks.explosions()) {
-			//TODO: Should we support people expanding the star ingredient? (FireworkRocketRecipe.STAR_INGREDIENT)
 			long starEmc = IEMCProxy.INSTANCE.getValue(ItemInfo.fromItem(Items.FIREWORK_STAR, DataComponentPatch.builder()
 					.set(DataComponents.FIREWORK_EXPLOSION, explosion).build()));
 			if (starEmc == 0) {
@@ -71,12 +67,8 @@ public class FireworkProcessor extends PersistentComponentProcessor<Fireworks> {
 
 	@Override
 	public void updateCachedValues(@Nullable ToLongFunction<ItemInfo> emcLookup) {
-		if (emcLookup == null) {
-			powderEmc = 0;
-			return;
-		}
-		//TODO: Do we even want to be supporting this, or just getting the value for gunpowder?
-		powderEmc = IComponentProcessorHelper.INSTANCE.getMinEmcFor(emcLookup, FireworkRocketRecipe.GUNPOWDER_INGREDIENT);
+		// The vanilla 26.1 firework_rocket recipe uses gunpowder as its fuel.
+		powderEmc = emcLookup == null ? 0 : emcLookup.applyAsLong(ItemInfo.fromItem(Items.GUNPOWDER));
 	}
 
 	@Override

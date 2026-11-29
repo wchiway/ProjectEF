@@ -14,16 +14,17 @@ import moze_intel.projecte.api.components.DataComponentProcessor;
 import moze_intel.projecte.api.components.IComponentProcessorHelper;
 import moze_intel.projecte.config.PEConfigTranslations;
 import moze_intel.projecte.utils.Constants;
-import net.minecraft.Util;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.util.Util;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.FireworkExplosion;
-import net.minecraft.world.item.crafting.FireworkStarRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Range;
@@ -42,7 +43,6 @@ public class FireworkStarProcessor extends PersistentComponentProcessor<Firework
 
 	@NotNull
 	private Reference2LongMap<FireworkExplosion.Shape> shapeEmcLookup = Reference2LongMaps.emptyMap();
-	//Lookup min emc value for these ingredients, so that if any mods expand on them with ATs, we can make use of it
 	private long trailEmc, twinkleEmc;
 
 	@Override
@@ -130,19 +130,21 @@ public class FireworkStarProcessor extends PersistentComponentProcessor<Firework
 			trailEmc = twinkleEmc = 0;
 			return;
 		}
-		//Note: We subtract one from the length, as SMALL_BALL does not require any, and won't be processed or stored
-		shapeEmcLookup = new Reference2LongOpenHashMap<>(FireworkExplosion.Shape.values().length - 1);
-		for (Map.Entry<Item, FireworkExplosion.Shape> entry : FireworkStarRecipe.SHAPE_BY_ITEM.entrySet()) {
-			FireworkExplosion.Shape shape = entry.getValue();
-			if (shape != FireworkExplosion.Shape.SMALL_BALL) {
-				long emc = emcLookup.applyAsLong(ItemInfo.fromItem(entry.getKey()));
-				if (emc > 0) {
-					shapeEmcLookup.mergeLong(shape, emc, Math::min);
-				}
+		// Ingredients from the vanilla 26.1 firework_star recipe; resolve tags after loading.
+		Map<FireworkExplosion.Shape, Ingredient> shapeIngredients = Map.of(
+				FireworkExplosion.Shape.LARGE_BALL, Ingredient.of(Items.FIRE_CHARGE),
+				FireworkExplosion.Shape.STAR, Ingredient.of(Items.GOLD_NUGGET),
+				FireworkExplosion.Shape.CREEPER, Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(ItemTags.SKULLS)),
+				FireworkExplosion.Shape.BURST, Ingredient.of(Items.FEATHER));
+		shapeEmcLookup = new Reference2LongOpenHashMap<>(shapeIngredients.size());
+		for (Map.Entry<FireworkExplosion.Shape, Ingredient> entry : shapeIngredients.entrySet()) {
+			long emc = IComponentProcessorHelper.INSTANCE.getMinEmcFor(emcLookup, entry.getValue());
+			if (emc > 0) {
+				shapeEmcLookup.put(entry.getKey(), emc);
 			}
 		}
-		trailEmc = IComponentProcessorHelper.INSTANCE.getMinEmcFor(emcLookup, FireworkStarRecipe.TRAIL_INGREDIENT);
-		twinkleEmc = IComponentProcessorHelper.INSTANCE.getMinEmcFor(emcLookup, FireworkStarRecipe.TWINKLE_INGREDIENT);
+		trailEmc = emcLookup.applyAsLong(ItemInfo.fromItem(Items.DIAMOND));
+		twinkleEmc = emcLookup.applyAsLong(ItemInfo.fromItem(Items.GLOWSTONE_DUST));
 	}
 
 	@Override

@@ -8,7 +8,7 @@ This guide covers building and running ProjectEF Neo from source. For gameplay f
 
 * [Documentation index](docs/README.md) — architecture, examples, and historical material.
 * [Architecture](docs/architecture.md) — current module responsibilities and compatibility boundaries.
-* [Fabric port status](FABRIC_PORT_PLAN.md) — the source of truth for porting decisions, progress, and remaining work.
+* [Porting notes](#porting-notes) — the current branch's migration and validation status.
 * [Gradle properties](gradle.properties) — configured project and dependency versions.
 * [Build configuration](build.gradle) — Fabric Loom setup, dependencies, and source sets.
 
@@ -36,7 +36,7 @@ Shared documentation, examples, and scripts belong in `docs/`, `examples/`, and 
 
 The `mc26.1` branch targets Minecraft 26.1 and requires Java 25 for both the Gradle JVM and the compilation toolchain. Use the Gradle wrapper included in this repository (Gradle 9.4.0) and set `JAVA_HOME` / your IDE's Gradle JVM to JDK 25. Compilation uses JetBrains Runtime 25; the toolchain may be provisioned automatically if it is not installed.
 
-**Port status:** the 26.1 build configuration has been initialized, but the inherited 1.21.1 source and generated resources still require migration. These commands are validation entry points, not evidence that a runnable 26.1 build is available. See [Fabric port status](FABRIC_PORT_PLAN.md) for actual results.
+**Port status:** the 26.1 build configuration has been initialized, but the inherited 1.21.1 source and generated resources still require migration. These commands are validation entry points, not evidence that a runnable 26.1 build is available. See [Porting notes](#porting-notes) for actual results.
 
 Clone the repository:
 
@@ -93,6 +93,10 @@ On Windows (PowerShell):
 
 ## Porting Notes
 
-Before working on loader-specific behavior, read the [Fabric port status](FABRIC_PORT_PLAN.md). It tracks current decisions and separates confirmed implementation facts from historical items that still need verification. Earlier migration records are linked from the [documentation index](docs/README.md).
+The `mc26.1` branch is a work in progress. Gradle configuration, resource processing, public API compilation, and `validateAccessWidener` have passed with Java 25. A focused local API fixture also verified inventory NBT round trips, patch-only component lookup, and state-sensitive world transmutation. This fixture does not load a world or replace a client/server check.
+
+The main Mod sources still fail compilation; no runnable Minecraft 26.1 JAR has been validated. Main code, client rendering, recipe integrations, generated resource formats, Mixin targets, and multiplayer synchronization remain under migration. Legacy automated tests and datagen sources are still disabled.
+
+Detailed working notes may be kept locally in `FABRIC_PORT_PLAN.md`; this file is deliberately untracked and ignored. Earlier historical migration records are linked from the [documentation index](docs/README.md).
 
 The mod identifier remains `projecte`, but NeoForge add-ons are not binary-compatible with the Fabric API changes and need to be ported separately.

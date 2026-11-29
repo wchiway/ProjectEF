@@ -29,7 +29,7 @@
 
 ## Overview
 
-> **`mc26.1` development branch:** Minecraft 26.1 support is being ported from the 1.21.1 baseline. Build configuration has been updated to Java 25 and unobfuscated Fabric Loom; compilation and gameplay compatibility are not yet verified. EMI and Trinkets support is temporarily disabled. The released 1.21.1 features and installation instructions below describe the baseline, **not an available 26.1 release**. Follow [port status](FABRIC_PORT_PLAN.md) for validation results.
+> **`mc26.1` development branch:** Minecraft 26.1 support is being ported from the 1.21.1 baseline. Build configuration has been updated to Java 25 and unobfuscated Fabric Loom; compilation and gameplay compatibility are not yet verified. EMI and Trinkets support is temporarily disabled. The released 1.21.1 features and installation instructions below describe the baseline, **not an available 26.1 release**. See the [developer guide](DEV.md#porting-notes) for validation status.
 
 **ProjectEF Neo** is a modern Fabric port of the classic **ProjectE** mod — the complete **Equivalent Exchange** experience on Minecraft 1.21.1.
 

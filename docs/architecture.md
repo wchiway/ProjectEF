@@ -1,6 +1,6 @@
 # Architecture
 
-[Developer guide](../DEV.md) · [Documentation index](README.md) · [Fabric port status](../FABRIC_PORT_PLAN.md)
+[Developer guide](../DEV.md) · [Documentation index](README.md) · [Porting notes](../DEV.md#porting-notes)
 
 This page describes the current project layout, not a proposed package reorganization. Paths in the table are relative to the repository root; main-source package paths are relative to `src/main/java/moze_intel/projecte/`.
 
@@ -40,7 +40,7 @@ World transmutation has its own reloadable rule set. Do not conflate these data 
 - Preserve the registration wrappers and their dependency ordering rather than rewriting every registration call site.
 - Keep client-only dependencies out of common initialization paths; package organization alone does not prove dedicated-server safety.
 - Extend the shared recipe-viewer abstraction when adding viewer support.
-- Internal Curios method names currently delegate to Trinkets. Renaming them is a separate source refactor, not part of documentation cleanup.
+- Internal Curios method names are retained, but their Trinkets adapters are temporarily disabled on `mc26.1` pending an upstream-compatible release.
 - `src/datagen/generated` is a live resource input even though datagen Java sources are not compiled. See the [source-set status](../DEV.md#source-sets-and-validation).
 
-Current implementation and validation gaps belong in the [Fabric port status](../FABRIC_PORT_PLAN.md), not in a second checklist here.
+Current implementation and validation gaps belong in the [Porting notes](../DEV.md#porting-notes), not in a second checklist here.

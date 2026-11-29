@@ -8,7 +8,7 @@
 |---|---|
 | [Developer guide](../DEV.md) | Building, development runs, source-set status, and local workspace conventions |
 | [Architecture](architecture.md) | Current module responsibilities and compatibility boundaries |
-| [Fabric port status](../FABRIC_PORT_PLAN.md) | The single source of truth for porting decisions and remaining work |
+| [Porting notes](../DEV.md#porting-notes) | Published migration and validation status for this branch |
 | [Examples](../examples/README.md) | Reference material for custom conversions |
 | [Scripts](../scripts/README.md) | Shared tooling policy and the status of local checks |
 | [Changelog](../CHANGELOG.md) | ProjectEF Neo change history |
@@ -33,6 +33,6 @@ The inherited [Patreon image](assets/archive/patreon.png) is archived for proven
 
 ## Adding documentation
 
-Keep README.md focused on players and DEV.md focused on getting started with development. Put longer technical explanations under `docs/` and link them from the relevant entry point. Update the root Fabric port status rather than maintaining a second active checklist.
+Keep README.md focused on players and DEV.md focused on getting started with development. Put longer technical explanations under `docs/` and link them from the relevant entry point. Keep the published branch status in DEV.md; detailed `FABRIC_PORT_PLAN.md` working notes are local and ignored.
 
 Shared documentation is tracked. Use `docs/local/` for private notes. Existing local `docs/plans/` and `docs/superpowers/` notes remain ignored until individually reviewed; they are not part of the shared documentation.

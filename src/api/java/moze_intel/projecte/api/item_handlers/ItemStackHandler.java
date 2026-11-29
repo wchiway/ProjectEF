@@ -4,7 +4,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
@@ -142,9 +142,10 @@ public class ItemStackHandler implements IItemHandlerModifiable {
 		for (int slot = 0; slot < stacks.size(); slot++) {
 			ItemStack stack = stacks.get(slot);
 			if (!stack.isEmpty()) {
-				CompoundTag itemTag = new CompoundTag();
+				CompoundTag itemTag = (CompoundTag) ItemStack.CODEC.encodeStart(
+						provider.createSerializationContext(NbtOps.INSTANCE), stack).getOrThrow();
 				itemTag.putInt("Slot", slot);
-				nbtTagList.add(stack.save(provider, itemTag));
+				nbtTagList.add(itemTag);
 			}
 		}
 		CompoundTag nbt = new CompoundTag();
@@ -154,13 +155,14 @@ public class ItemStackHandler implements IItemHandlerModifiable {
 	}
 
 	public void deserializeNBT(HolderLookup.Provider provider, CompoundTag nbt) {
-		setSize(nbt.contains("Size", Tag.TAG_INT) ? nbt.getInt("Size") : stacks.size());
-		ListTag tagList = nbt.getList("Items", Tag.TAG_COMPOUND);
+		setSize(nbt.getIntOr("Size", stacks.size()));
+		ListTag tagList = nbt.getListOrEmpty("Items");
 		for (int i = 0; i < tagList.size(); i++) {
-			CompoundTag itemTags = tagList.getCompound(i);
-			int slot = itemTags.getInt("Slot");
+			CompoundTag itemTags = tagList.getCompoundOrEmpty(i);
+			int slot = itemTags.getIntOr("Slot", -1);
 			if (slot >= 0 && slot < stacks.size()) {
-				ItemStack.parse(provider, itemTags).ifPresent(stack -> stacks.set(slot, stack));
+				ItemStack.CODEC.parse(provider.createSerializationContext(NbtOps.INSTANCE), itemTags)
+						.result().ifPresent(stack -> stacks.set(slot, stack));
 			}
 		}
 		onLoad();
