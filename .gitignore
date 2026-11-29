@@ -49,6 +49,7 @@ $RECYCLE.BIN/
 /scripts/verify-fabric-runtime-regressions.sh
 CLAUDE.md
 FABRIC_PORTING_CONTRACT.md
+/FABRIC_PORT_PLAN.md
 AGENTS.md
 .claude/
 
