@@ -9,20 +9,23 @@ plugins {
     id('eclipse')
     id('idea')
     id('maven-publish')
-    // https://fabricmc.net/develop/
-    // Note: Loom 1.10.x is published under the legacy 'fabric-loom' plugin id
-    // (the 'net.fabricmc.fabric-loom' id only exists for newer Loom versions that require Gradle 8.13+)
-    id('fabric-loom') version("${loom_version}")
+    // Minecraft 26.1 ships official names; use Loom without remapping.
+    id('net.fabricmc.fabric-loom') version("${loom_version}")
 }
 
 tasks.named('wrapper', Wrapper) {
     //Define wrapper values here so as to not have to always do so when updating gradlew.properties
     //Note: Gradle distribution is downloaded from the Tencent mirror for better speeds in China;
     // setting distributionUrl directly (instead of gradleVersion) keeps the mirror after './gradlew wrapper' regenerations
-    distributionUrl = 'https://mirrors.cloud.tencent.com/gradle/gradle-8.12.1-all.zip'
+    distributionUrl = 'https://mirrors.cloud.tencent.com/gradle/gradle-9.4.0-all.zip'
+    distributionSha256Sum = 'b21468753cb43c167738ee04f10c706c46459cf8f8ae6ea132dc9ce589a261f2'
 }
 
 defaultTasks 'build'
+
+if (!(recipe_viewer in ['jei', 'rei', 'none'])) {
+    throw new GradleException("Unsupported recipe_viewer '${recipe_viewer}' on Minecraft 26.1; use jei, rei, or none. EMI/hybrid support is pending an upstream release.")
+}
 
 idea {
     module {
@@ -47,6 +50,9 @@ sourceSets {
         resources.srcDirs = []
     }
     main {
+        // Retain the adapters for future ports; no 26.1 releases are available yet.
+        java.exclude('moze_intel/projecte/integration/recipe_viewer/emi/**')
+        java.exclude('moze_intel/projecte/integration/trinkets/**')
         resources {
             //Add the generated main module resources
             srcDirs += 'src/datagen/generated'
@@ -81,7 +87,7 @@ static void extendConfigurations(Configuration base, Configuration... configurat
 
 java {
     toolchain {
-        languageVersion.set(JavaLanguageVersion.of(21))
+        languageVersion.set(JavaLanguageVersion.of(25))
         vendor.set(JvmVendorSpec.JETBRAINS)
     }
     withSourcesJar()
@@ -106,8 +112,8 @@ loom {
             }
             property('projecte.skip_top', 'true')
 
-            //if the selected toolchain is a JBR, enable DCEVM
-            if (javaToolchains.launcherFor(java.toolchain).map { it.metadata.vendor }.getOrElse('').contains('JetBrains')) {
+            // Use the declared vendor, without provisioning a JDK during project configuration.
+            if (java.toolchain.vendor.get() == JvmVendorSpec.JETBRAINS) {
                 vmArgs('-XX:+IgnoreUnrecognizedVMOptions', '-XX:+AllowEnhancedClassRedefinition')
             }
         }
@@ -153,18 +159,11 @@ static void exclusiveRepo(RepositoryHandler handler, String url, Consumer<Inclus
 
 repositories { RepositoryHandler handler ->
     mavenCentral()
-    exclusiveRepo(handler, 'https://maven.parchmentmc.org', filter -> {
-        filter.includeGroupAndSubgroups('org.parchmentmc')
-    })
     exclusiveRepo(handler, 'https://maven.blamejared.com', 'mezz.jei')
-    exclusiveRepo(handler, 'https://maven.terraformersmc.com/', 'dev.emi')
     exclusiveRepo(handler, 'https://maven.shedaniel.me/', 'me.shedaniel', 'me.shedaniel.cloth')
     exclusiveRepo(handler, 'https://maven.architectury.dev/', 'dev.architectury')
-    exclusiveRepo(handler, 'https://maven.ladysnake.org/releases', filter -> {
-        filter.includeGroupAndSubgroups('org.ladysnake')
-    })
     exclusiveRepo(handler, 'https://maven2.bai.lol', 'lol.bai', 'mcp.mobius.waila')//WTHIT
-    exclusiveRepo(handler, 'https://api.modrinth.com/maven', 'maven.modrinth')//Jade, Trinkets
+    exclusiveRepo(handler, 'https://api.modrinth.com/maven', 'maven.modrinth')//Jade
     exclusiveRepo(handler, 'https://raw.githubusercontent.com/Fuzss/modresources/main/maven/', filter -> {
         filter.includeGroupAndSubgroups('fuzs.forgeconfigapiport')
     })
@@ -173,49 +172,34 @@ repositories { RepositoryHandler handler ->
 
 dependencies {
     minecraft("com.mojang:minecraft:${minecraft_version}")
-    mappings(loom.layered {
-        officialMojangMappings()
-        parchment("org.parchmentmc.data:parchment-${parchment_minecraft_version}:${parchment_version}@zip")
-    })
-    modImplementation("net.fabricmc:fabric-loader:${loader_version}")
-    modImplementation("net.fabricmc.fabric-api:fabric-api:${fabric_version}")
+    implementation("net.fabricmc:fabric-loader:${loader_version}")
+    implementation("net.fabricmc.fabric-api:fabric-api:${fabric_version}")
 
-    //Java 21 no longer bundles JSR305 annotations
+    //Modern Java no longer bundles JSR305 annotations
     compileOnly("com.google.code.findbugs:jsr305:3.0.2")
 
     //Forge Config API Port keeps the NeoForge ModConfigSpec API available on Fabric; shipped via jar-in-jar
-    include(modImplementation("fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${fcap_version}"))
+    include(implementation("fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${fcap_version}"))
     //Permission node support (falls back to vanilla op levels when no permission mod is present); shipped via jar-in-jar
-    include(modImplementation("me.lucko:fabric-permissions-api:${permissions_api_version}"))
+    include(implementation("me.lucko:fabric-permissions-api:${permissions_api_version}"))
     //Math library used by the EMC solver; nested jar instead of shading (Fabric loads nested libraries fine)
     include(implementation("org.apache.commons:commons-math3:3.6.1"))
     //Pinyin matching for the transmutation table search; nested jar (same artifact JECh nests, so Fabric Loader dedupes the two copies)
     include(implementation("com.github.Towdium:PinIn:${pinin_version}"))
 
-    modCompileOnly("mezz.jei:jei-${minecraft_version}-fabric-api:${jei_version}")
-    if (recipe_viewer == 'jei' || recipe_viewer == 'hybrid') {
-        modLocalRuntime("mezz.jei:jei-${minecraft_version}-fabric:${jei_version}")
+    compileOnly("mezz.jei:jei-${minecraft_version}-fabric-api:${jei_version}")
+    if (recipe_viewer == 'jei') {
+        localRuntime("mezz.jei:jei-${minecraft_version}-fabric:${jei_version}")
     }
 
-    modCompileOnly("dev.emi:emi-fabric:${emi_version}+${minecraft_version}:api")
-    if (recipe_viewer == 'emi' || recipe_viewer == 'hybrid') {
-        modLocalRuntime("dev.emi:emi-fabric:${emi_version}+${minecraft_version}")
-    }
-
-    modCompileOnly("me.shedaniel:RoughlyEnoughItems-api-fabric:${rei_version}")
-    modCompileOnly("me.shedaniel:RoughlyEnoughItems-default-plugin-fabric:${rei_version}")
+    compileOnly("me.shedaniel:RoughlyEnoughItems-api-fabric:${rei_version}")
+    compileOnly("me.shedaniel:RoughlyEnoughItems-default-plugin-fabric:${rei_version}")
     if (recipe_viewer == 'rei') {
-        modLocalRuntime("me.shedaniel:RoughlyEnoughItems-fabric:${rei_version}")
+        localRuntime("me.shedaniel:RoughlyEnoughItems-fabric:${rei_version}")
     }
 
-    modCompileOnly("maven.modrinth:jade:${jade_version}")
-    modCompileOnly("mcp.mobius.waila:wthit-api:fabric-${wthit_version}")
-
-    modCompileOnly("maven.modrinth:trinkets:${trinkets_version}")
-    modCompileOnly("org.ladysnake.cardinal-components-api:cardinal-components-base:${cca_version}")
-    modCompileOnly("org.ladysnake.cardinal-components-api:cardinal-components-entity:${cca_version}")
-    //Load Trinkets (and its jar-in-jar'd Cardinal Components) at dev runtime so the accessory integration can be exercised
-    modLocalRuntime("maven.modrinth:trinkets:${trinkets_version}")
+    compileOnly("maven.modrinth:jade:${jade_version}")
+    compileOnly("mcp.mobius.waila:wthit-api:fabric-${wthit_version}")
 }
 
 //Set the various variables/settings for the different process resources tasks

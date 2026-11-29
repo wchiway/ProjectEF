@@ -5,7 +5,7 @@
 <p align="center">
   <b>Equivalent Exchange: Reborn for Fabric</b><br>
   中文名：[Fabric]等价交换 Neo<br>
-  Minecraft 1.21.1 · Fabric
+  Minecraft 26.1 · Fabric · Port in progress
 </p>
 <p align="center">
 <!-- <a href="https://modrinth.com/mod/projectef">
@@ -28,6 +28,8 @@
 [Download on CurseForge](https://www.curseforge.com/minecraft/mc-mods/projectef) · [GitHub Releases](https://github.com/wchiway/ProjectEF/releases) · [Installation](#installation) · [Report an Issue](https://github.com/wchiway/ProjectEF/issues) · [Developer Guide](DEV.md)
 
 ## Overview
+
+> **`mc26.1` development branch:** Minecraft 26.1 support is being ported from the 1.21.1 baseline. Build configuration has been updated to Java 25 and unobfuscated Fabric Loom; compilation and gameplay compatibility are not yet verified. EMI and Trinkets support is temporarily disabled. The released 1.21.1 features and installation instructions below describe the baseline, **not an available 26.1 release**. Follow [port status](FABRIC_PORT_PLAN.md) for validation results.
 
 **ProjectEF Neo** is a modern Fabric port of the classic **ProjectE** mod — the complete **Equivalent Exchange** experience on Minecraft 1.21.1.
 

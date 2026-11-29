@@ -34,7 +34,9 @@ Shared documentation, examples, and scripts belong in `docs/`, `examples/`, and 
 
 ## Building from Source
 
-Use Java 21 and the Gradle wrapper included in this repository.
+The `mc26.1` branch targets Minecraft 26.1 and requires Java 25 for both the Gradle JVM and the compilation toolchain. Use the Gradle wrapper included in this repository (Gradle 9.4.0) and set `JAVA_HOME` / your IDE's Gradle JVM to JDK 25. Compilation uses JetBrains Runtime 25; the toolchain may be provisioned automatically if it is not installed.
+
+**Port status:** the 26.1 build configuration has been initialized, but the inherited 1.21.1 source and generated resources still require migration. These commands are validation entry points, not evidence that a runnable 26.1 build is available. See [Fabric port status](FABRIC_PORT_PLAN.md) for actual results.
 
 Clone the repository:
 
@@ -73,20 +75,20 @@ Windows (PowerShell):
 
 ### Selecting a Recipe Viewer
 
-The development recipe viewer defaults to JEI. The `recipe_viewer` property in `gradle.properties` accepts `jei`, `emi`, `rei`, `hybrid`, or `none`.
+The development recipe viewer defaults to JEI. On `mc26.1`, `recipe_viewer` accepts `jei`, `rei`, or `none`. EMI and Trinkets adapters are retained but excluded from compilation and loading pending compatible upstream releases. `emi` and `hybrid` fail with an explicit configuration error rather than loading incompatible 1.21.1 dependencies.
 
-To use EMI or REI for a single run:
+To select REI or disable the development viewer for a single run:
 
 ```bash
-./gradlew runClient -Precipe_viewer=emi
 ./gradlew runClient -Precipe_viewer=rei
+./gradlew runClient -Precipe_viewer=none
 ```
 
 On Windows (PowerShell):
 
 ```powershell
-.\gradlew.bat runClient -Precipe_viewer=emi
 .\gradlew.bat runClient -Precipe_viewer=rei
+.\gradlew.bat runClient -Precipe_viewer=none
 ```
 
 ## Porting Notes

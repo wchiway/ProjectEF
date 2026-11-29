@@ -22,8 +22,6 @@ import net.minecraft.util.TimeUtil;
 
 public class ThreadCheckUpdate extends Thread {
 
-	// Fallback update JSON URL; mirrors the updateJsonURL declared in fabric.mod.json.
-	private static final String DEFAULT_UPDATE_URL = "https://raw.githubusercontent.com/wchiway/ProjectEF/mc1.21.1/update.json";
 	private static final String curseURL = "https://www.curseforge.com/minecraft/mc-mods/projecte/files";
 	private static volatile String targetVersion = null;
 	private static volatile boolean hasSentMessage = false;
@@ -42,7 +40,9 @@ public class ThreadCheckUpdate extends Thread {
 		String currentVersion = metadata.getVersion().getFriendlyString();
 		String updateUrl = metadata.getContact().get("updateJsonURL").orElse(null);
 		if (updateUrl == null || updateUrl.isBlank()) {
-			updateUrl = DEFAULT_UPDATE_URL;
+			// Development ports have no published update feed; never fall back to another Minecraft branch.
+			PECore.LOGGER.debug("Update check disabled: no updateJsonURL configured.");
+			return;
 		}
 
 		String latest = null;

@@ -17,8 +17,7 @@
   "contact": {
     "homepage": "https://github.com/wchiway/ProjectEF",
     "issues": "https://github.com/wchiway/ProjectEF/issues",
-    "sources": "https://github.com/wchiway/ProjectEF",
-    "updateJsonURL": "https://raw.githubusercontent.com/wchiway/ProjectEF/mc1.21.1/update.json"
+    "sources": "https://github.com/wchiway/ProjectEF"
   },
   "license": "MIT",
   "icon": "assets/projecte/icon.png",
@@ -45,7 +44,7 @@
     "fabricloader": "${loader_version_range}",
     "fabric-api": "*",
     "minecraft": "${minecraft_version}",
-    "java": ">=21",
+    "java": ">=25",
     "forgeconfigapiport": "${fcap_version_range}"
   },
   "breaks": {

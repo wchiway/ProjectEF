@@ -1,6 +1,8 @@
-accessWidener v2 named
+classTweaker v1 official
 
-# Converted from META-INF/accesstransformer.cfg (NeoForge AT). Field descriptors verified against the 1.21.1 Mojmap jar.
+# Converted from META-INF/accesstransformer.cfg (NeoForge AT).
+# Class tweaker v1 format for unobfuscated 26.1; retain the resource filename for compatibility.
+# Targets below still require 26.1 bytecode validation.
 
 accessible field net/minecraft/resources/RegistryOps lookupProvider Lnet/minecraft/resources/RegistryOps$RegistryInfoLookup;
 

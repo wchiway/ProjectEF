@@ -1,19 +1,21 @@
 # ProjectEF Neo — Fabric 移植状态
 
 > 本文件是移植决策、阶段状态和待办的唯一事实来源。
-> 2026-09-30 按当前源码与构建配置进行文档校对；这次校对不代表重新通过构建或运行验收。
+> 2026-11-29：`mc26.1` 分支开始从 1.21.1 移植到 Minecraft 26.1，目前处于工程初始化阶段，尚未通过 26.1 编译或运行验收。
+> 原有 Fabric 架构与行为记录继承自 2026-09-30 的 1.21.1 基线，不代表新版兼容性已验证。
 > 早期调查与技术映射保存在 [2026 年 7 月移植记录](docs/migration/archive/2026-07-fabric-port-plan.md)，历史记录不再作为当前执行清单。
 
 ## 已确认决策
 
 | 主题 | 决策 |
 |---|---|
-| 目标平台 | Minecraft 1.21.1，Fabric 单加载器，不维护双端实现 |
-| 映射 | 保留 Mojang 官方映射与 Parchment |
+| 目标平台 | `mc26.1` 分支目标 Minecraft 26.1，Fabric 单加载器；1.21.1 维护分支不改动 |
+| 映射 | 26.1 原版不再混淆，使用内置官方名称与无重映射 Loom；移除 Parchment |
+| Java 与构建 | Java / JBR 25、Gradle 9.4.0；依赖版本经官方发布元数据实时核验 |
 | 注册 | 通过现有注册包装层适配 Fabric，保持注册表类及调用点的接口 |
 | 配置 | 保留配置格式，使用 Forge Config API Port；不将其兼容命名空间误判为待删代码 |
-| 配方查看器 | JEI、EMI、REI 共用配方查看器抽象层 |
-| 方块信息与饰品 | Jade、WTHIT；饰品集成为 Trinkets，不恢复 Curios 依赖 |
+| 配方查看器 | 保留共用抽象层；本分支移植 JEI / REI，EMI 暂停编译与加载，保留源码 |
+| 方块信息与饰品 | 移植 Jade / WTHIT；Trinkets 暂停编译与加载，保留源码与原有物品，不替换饰品体系 |
 | 暂未支持的集成 | The One Probe、CraftTweaker；后者可另行评估 |
 | 数据生成与测试 | 保留源码，单独安排迁移；生成资源继续随主 JAR 发布 |
 
@@ -25,11 +27,11 @@
 
 | 阶段 | 当前状态 | 依据或限制 |
 |---|---|---|
-| 构建系统 | 已接入 Fabric Loom | 见 [build.gradle](build.gradle)；本次未执行构建 |
-| 核心适配层 | 已接入 | 注册包装、能力访问、附件、网络和配置已有 Fabric 实现 |
-| 主体与客户端 | 已接入 | 入口为 `PECore` 与 `PECoreClient`；客户端实现仍分布在多个包 |
-| 资源 | 已接入 | 生效访问配置为 `projecte.accesswidener`；旧 AT 被构建排除，仅为参考文件 |
-| 可选集成 | 已接入 | JEI、EMI、REI、Jade、WTHIT、Trinkets；是否加载由对应入口或门控决定 |
+| 构建系统 | 26.1 工程配置与资源处理已通过 | `help` / `processResources` 成功；不代表源码编译或游戏可运行 |
+| 核心适配层 | 待迁移到 26.1 | 继承 1.21.1 的注册包装、能力访问、附件、网络和配置实现 |
+| 主体与客户端 | 待迁移到 26.1 | 入口为 `PECore` 与 `PECoreClient`；不得仅凭元数据升级宣称兼容 |
+| 资源 | 待校验 26.1 格式与目标 | access widener 已改 `official` 命名空间，内部目标仍需逐条核对；旧 AT 仅为参考 |
+| 可选集成 | 部分暂停，其余待迁移 | EMI / Trinkets 已排除编译和加载；JEI / REI / Jade / WTHIT 仅更新依赖，尚未验证 API |
 | 数据生成 | 待迁移 | `src/datagen/java` 不在当前编译源集中，也未配置 `runData` 运行项 |
 | 自动化测试 | 待迁移 | `test` 的 Java 与资源目录被清空；任务成功不能证明旧测试执行过 |
 | 运行验收 | 待复核并补充记录 | 本次未启动客户端或专用服务端，不因目录整理将此项标为完成 |
@@ -44,6 +46,43 @@
 - 旧计划中的文件数量、NeoForge 导入数量和早期阶段备注属于历史调查，不代表当前代码规模或状态。
 
 这些结论来自源码与文档核对，不表示本次重新验证了全部饰品效果。
+
+## Minecraft 26.1 移植
+
+### 范围与约束
+
+- 2026-11-29 已创建并切换到 `mc26.1`，起点为 `add18e32`；不推送、不修改 1.21.1 分支。
+- 用户已确认暂时停用尚无 26.1 兼容发布版的 EMI / Trinkets。相关源码与饰品数据保留；开发查看器仅接受 `jei`、`rei`、`none`。
+- Java 编译工具链和运行 Gradle 的 JVM 都需要 25；仅将 `toolchain` 设为 25 不能使 Java 21 的 Gradle JVM 满足 Minecraft 要求。
+- 保留公开 API 包名、mod ID、资源标识和配置目录。旧存档、物品组件、玩家附件兼容性仍须验证，不能默认成立。
+- 移植期间未配置 26.1 发布更新源，更新检查不再退回 1.21.1 分支，避免误报其他游戏版本的更新。
+
+### 检查清单
+
+- [x] 核验 26.1 构建与主要依赖发布元数据。
+- [x] 更新构建声明、Java 最低要求、访问配置命名空间和 Mixin Java 兼容级别。
+- [x] 从编译与加载路径隔离 EMI / Trinkets，保留源码。
+- [x] 验证 Gradle 工程配置与资源处理；完整编译依赖仍随源码编译验证。
+- [ ] 编译公开 API；迁移原版类型、Codec 和 NBT 接口。
+- [ ] 校验全部 access widener 与 Mixin 目标。
+- [ ] 迁移注册、物品属性、配置、附件和双端网络。
+- [ ] 迁移配方查询、EMC 映射、方块实体及游戏行为。
+- [ ] 迁移客户端渲染、GUI 与保留的可选集成。
+- [ ] 验证生成资源在 26.1 的数据包和资源包格式。
+- [ ] 构建正式 JAR 并检查嵌套依赖及元数据。
+- [ ] 客户端、专用服务端和多人同步验收。
+
+### 验证记录
+
+- 已执行：`git diff --check`、`jq empty` 校验模组元数据与 mixin JSON；通过。
+- `gradlew --version`：通过，Gradle 9.4.0 已下载；该次命令报告 Gradle JVM 为 Oracle Java 25。
+- 首次 `gradlew help`：失败，旧 Foojay 0.9.0 引用 Gradle 9 已移除的 `JvmVendorSpec.IBM_SEMERU`。已实时查证并升级解析器到 1.0.0，正在重新验证。
+- 第二次 `gradlew help`：失败，Loom 报 `Unsupported class tweaker format: v2`。已依据官方 Class Tweakers 文档将原资源文件头更新为 `classTweaker v1 official`，保留文件路径，正在重新验证。
+- 格式头修正后再次 `gradlew help` 仍失败。堆栈定位到依赖 class tweaker 读取路径，Loom 1.15.5 自带的 Class Tweaker 0.1.1 不能读取依赖的 v2 格式。已核验 Loom 1.16.3 的发布模块元数据：要求 Gradle 9.4.0，依赖 Class Tweaker 0.3.0-beta.2；构建改用该版本并重新验证。
+- `gradlew help`（Loom 1.16.3）：通过，`BUILD SUCCESSFUL`。
+- `gradlew processResources`：通过；实际展开的元数据已核对为 Minecraft 26.1、Java 25、Loader >=0.20.1，访问配置为 `classTweaker v1 official`。
+- `gradlew validateAccessWidener`：失败，确认 8 条旧声明目标不再存在（烟花配方内部字段、锻造模板/添加物字段、Item 旧余留物品字段），将在关联配方和物品逻辑迁移时同步处理。
+- 本地 JBR25 首次下载失败：`curl (56) schannel: server closed abruptly (missing close_notify)`，正在从官方直链续传。系统 Oracle Java 25 已确认可运行 Gradle，JBR25 编译工具链仍待准备；尚未执行 26.1 源码编译、测试或游戏启动。
 
 ## 后续待办
 
