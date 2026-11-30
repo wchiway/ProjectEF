@@ -1,28 +1,28 @@
-# EMC 管理器验收
+# EMC Manager Acceptance Testing
 
-## 操作方式
+## Usage
 
-- 游戏内按 **F8**，或点击暂停菜单右上角 **EMC 管理器**。按键可在控制设置中更改。
-- 搜索物品名称或注册 ID；支持分页和列表区域内滚轮翻页。选择手持物品时只选择它的基础物品类型，不修改其附魔等组件。
-- **保存 EMC**：保存正整数自定义值；**删除 EMC**：保存 `0` 以禁用基础物品 EMC；**恢复默认**：删除精确基础物品覆盖。恢复默认不等于保证得到某个固定值，标签覆盖、配方和其他映射器仍会参与计算。
-- 完成一批修改后点击 **应用重算**。此操作跳过旧预生成缓存、重算 EMC 并向全服同步，不执行玩家命令、不重载全部数据包。大型整合包可能短暂停顿。
-- 变更写入服务端 `config/ProjectE/custom_emc.json`，不是连接玩家的客户端配置。它是该服务器实例的共享配置，不仅影响当前玩家。
-- 界面不编辑玩家 EMC 余额，不编辑标签或带数据组件的独立变体。
+- Press **F8** in game, or click **EMC Manager** in the upper-right corner of the pause menu. The key binding can be changed in the controls settings.
+- Search by item name or registry ID. The list supports pagination and mouse-wheel page navigation within the list area. Selecting the held item selects only its base item type; it does not change enchantments or other components.
+- **Save EMC** saves a positive integer override. **Remove** saves `0` to disable EMC for the base item. **Reset** removes the exact base-item override. Resetting does not guarantee a particular value: tag overrides, recipes, and other mappers still participate in the calculation.
+- Click **Apply** after completing a batch of edits. This bypasses the previous pregenerated cache, recalculates EMC, and synchronizes it server-wide without executing player commands or reloading all datapacks. Large modpacks may briefly pause.
+- Changes are written to the server's `config/ProjectE/custom_emc.json`, not the connecting player's client configuration. This is shared configuration for the server instance and affects more than the current player.
+- The interface does not edit player EMC balances, tags, or individual variants with data components.
 
-## 权限
+## Permissions
 
-始终检查 `projecte.command` 根权限，然后检查对应节点：
+The `projecte.command` root permission is always checked first, followed by the relevant node:
 
-| 操作 | 权限 |
+| Operation | Permission |
 |---|---|
-| 保存正值 | `projecte.command.set_emc` |
-| 删除 EMC（写入 0） | `projecte.command.remove_emc` |
-| 恢复默认（删除覆盖） | `projecte.command.reset_emc` |
-| 应用全服变更 | 上述三种权限全部具备 |
+| Save a positive value | `projecte.command.set_emc` |
+| Remove EMC (write 0) | `projecte.command.remove_emc` |
+| Reset to default (remove the override) | `projecte.command.reset_emc` |
+| Apply server-wide changes | All three permissions above |
 
-未安装权限模组时沿用原指令的 OP 等级 2。界面禁用按钮仅是提示，服务端仍逐条检查请求。应用要求完整权限，因为会应用其他管理员或指令已保存的所有修改。
+Without a permissions mod, the original commands' OP level 2 requirement applies. Disabled buttons are only a UI hint; the server still validates every request individually. Applying requires all three permissions because it applies all saved changes, including those made by other administrators or commands.
 
-## 可重复的工程验证
+## Reproducible Development Checks
 
 ```powershell
 .\gradlew.bat build --console=plain
@@ -31,25 +31,25 @@ python scripts/check_emc_manager_translations.py
 python scripts/check_emc_manager_render.py
 ```
 
-当前移植阶段的旧 JUnit 源集已禁用；`test NO-SOURCE` 不是测试通过证据。语言检查脚本验证 JSON 重复键、两种语言新键一致、数据生成英语与发布资源一致、界面与网络状态引用的翻译齐全。渲染回归脚本使用 JDK 的 `javap` 检查已编译类的背景、控件、文字调用顺序；这不替代游戏内目视验收。
+The legacy JUnit source set is disabled during the current porting phase; `test NO-SOURCE` is not evidence of passing tests. The translation check validates duplicate JSON keys, matching new keys in both languages, consistency between datagen English strings and shipped resources, and complete translations for UI and network states. The rendering regression script uses the JDK's `javap` to check the background, widget, and text call order in compiled classes; this does not replace in-game visual acceptance testing.
 
-## 游戏内验收矩阵（需在测试世界执行）
+## In-Game Acceptance Matrix (Use a Test World)
 
-1. **入口与显示**：中文/英文各检查一次 F8、暂停菜单按钮、Tab 导航、搜索名字/完整 ID/命名空间、翻页、无结果、空手按钮禁用；切换 GUI 缩放后输入和选择保留。GUI 可用区小于 300×240 时显示缩放提示。重点确认标题、物品 ID、当前 EMC、自定义值、状态文字和页码均可见：原版 `Screen.render()` 会先绘制背景，自定义面板必须放在 `renderBackground()`，文字放在 `super.render()` 之后，避免背景二次覆盖。
-2. **普通玩家**：未授权账号打开界面应收到权限不足；保存/删除/恢复/应用均不可用。开发测试还应直接发 C2S 包验证服务端拒绝，并确认文件没有变化。
-3. **细分权限**：只授予 set 权限的账号能设置正值，但不能通过发送 `SET 0` 绕过 remove 权限，也不能应用全服变更。
-4. **增改**：选一个没有 EMC 的测试物品，设为 `123`，保存后当前值不立即改变，显示待应用；应用后当前值为 `123`。改成 `456` 再应用，检查 tooltip、转化桌、凝聚器与关联配方。
-5. **删除**：确认删除后覆盖为 `0`，应用后基础物品无 EMC。已有标签/组件规则应另外检查，界面不会删除这些规则。
-6. **恢复**：重置有覆盖的物品，应用后按原映射重新求值；若原本无 EMC，则仍无 EMC。无覆盖时恢复按钮禁用。
-7. **数值**：空输入、0、负号、小数和超过 `9223372036854775807` 的输入不得保存；最大 long 可保存；随后改为有效值不能留下过期错误提示。
-8. **持久化**：保存后确认 JSON 正确；关闭界面有未应用提示；重新打开仍能看到覆盖；应用后重启测试服务器，结果应保持。
-9. **预生成缓存**：在测试实例启用 `usePregenerated` 后重复增改删/恢复；应用必须忽略旧缓存且更新缓存文件；再次重启结果不回退。
-10. **多人同步**：专服上 A 修改并应用，B 已打开的转化桌应刷新；B 的 EMC tooltip 与机器行为一致。内置服务器开启 LAN 后也验证宿主、LAN 玩家和后加入玩家，尤其携带动态注册表组件的物品。
-11. **并发冲突**：A、B 同时查询某物品；A 保存新值后 B 用旧状态保存，应拒绝并显示最新值，不覆盖 A 的修改。选择新物品/重开窗口后不接收旧请求的响应。
-12. **失败路径**：仅在隔离测试实例中把配置目标设为不可写，保存须报失败且原文件、原内存覆盖不被替换；恢复权限后重试。禁用 CustomEMCMapper 后应用须报明确错误。人工注入映射器异常时不得发送空 EMC 表，原表恢复且仍可重试。
-13. **限流**：连续快速编辑提示稍后重试；连续重算间隔不足 5 秒时被服务端拒绝。超时后重新选择物品核实状态，不自动重发写请求。
-14. **旧服务端**：客户端安装本版本而服务端无管理器包时，暂停入口不显示，F8 给出不支持提示，不发送未知包。
+1. **Entry points and display**: Check both Chinese and English: F8, the pause-menu button, Tab navigation, searches by name/full ID/namespace, pagination, no results, and the disabled held-item button when empty-handed. Input and selection must survive GUI scale changes. Show a scaling hint when the usable GUI area is smaller than 300×240. In particular, verify that the title, item ID, current EMC, custom value, status text, and page number are visible: vanilla `Screen.render()` draws the background first, so the custom panel must be drawn in `renderBackground()` and text after `super.render()` to prevent the background from covering it again.
+2. **Regular players**: An unauthorized account opening the interface should receive a permission error; Save/Remove/Reset/Apply must all be unavailable. Development tests should also send C2S packets directly to verify server-side rejection and confirm that the file remains unchanged.
+3. **Granular permissions**: An account with only set permission can save positive values, but cannot bypass remove permission by sending `SET 0` or apply server-wide changes.
+4. **Adding and changing values**: Select a test item without EMC and save `123`. Its current value must not change immediately; the interface should show pending changes. After applying, its current value must be `123`. Change it to `456`, apply again, and check tooltips, the Transmutation Table, Condensers, and related recipes.
+5. **Removal**: Confirm that removal writes an override of `0` and that the base item has no EMC after applying. Check existing tag/component rules separately; the interface does not remove them.
+6. **Reset**: Reset an item with an override and apply. Its value must be recalculated using the original mapping rules; if it originally had no EMC, it should still have none. Disable Reset when no override exists.
+7. **Numeric input**: Reject empty input, 0, minus signs, decimals, and values greater than `9223372036854775807`. Allow the maximum long value. Correcting the input to a valid value must clear stale error messages.
+8. **Persistence**: Verify the JSON after saving. Closing the interface should warn about unapplied changes; reopening should still show the override. Apply, restart the test server, and confirm that the result persists.
+9. **Pregenerated cache**: Enable `usePregenerated` in the test instance and repeat add/change/remove/reset operations. Apply must ignore the old cache and update the cache file. Restarting again must not revert the result.
+10. **Multiplayer synchronization**: On a dedicated server, player A edits and applies while player B has a Transmutation Table open; B's table should refresh. B's EMC tooltips and machine behavior must agree. Also test an integrated server opened to LAN with the host, LAN players, and players joining later, especially items carrying dynamic-registry components.
+11. **Concurrent conflicts**: A and B query the same item. After A saves a new value, B's attempt to save using stale state must be rejected and display the latest value without overwriting A's change. Responses to old requests must not be accepted after selecting a new item or reopening the window.
+12. **Failure paths**: Only in an isolated test instance, make the configuration destination unwritable. Saving must report failure without replacing the original file or in-memory overrides; restore write access and retry. Applying with CustomEMCMapper disabled must report a clear error. An artificially injected mapper exception must not send an empty EMC table; the original table must be restored and retries must remain possible.
+13. **Rate limiting**: Rapid consecutive edits should prompt the player to retry later. The server must reject recalculations less than 5 seconds apart. After a timeout, reselect the item to verify its state; do not automatically resend write requests.
+14. **Older servers**: When the client has this version but the server lacks the manager packets, hide the pause-menu entry, show an unsupported-server message on F8, and do not send unknown packets.
 
-## 本次验证边界
+## Validation Boundaries
 
-构建、资源检查与静态审查结果记录在任务提交及最终回复中。以上游戏内步骤是待执行的人工验收清单，不能仅凭编译成功将其标为通过。
+Build, resource-check, and static-review results are recorded in the task commit and final response. The in-game steps above are a pending manual acceptance checklist; compilation success alone must not mark them as passed.

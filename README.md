@@ -4,7 +4,7 @@
 <h1 align="center">ProjectEF Neo</h1>
 <p align="center">
   <b>Equivalent Exchange: Reborn for Fabric</b><br>
-  中文名：[Fabric]等价交换 Neo<br>
+  Chinese name: [Fabric]等价交换 Neo<br>
   Minecraft 26.1 · Fabric · Port in progress
 </p>
 <p align="center">

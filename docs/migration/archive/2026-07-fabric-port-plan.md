@@ -1,118 +1,120 @@
-# 历史存档：2026 年 7 月 Fabric 移植计划
+# Historical Archive: July 2026 Fabric Port Plan
 
-> 本文件保留整理前的移植记录，仅供历史参考，不再更新。
-> 其中的依赖版本、API 映射、进度及未完成事项可能已过时，不应直接用作当前实现指南。
-> 当前分支的公开移植与验证状态见 [开发指南](../../../DEV.md#porting-notes)。详细 `FABRIC_PORT_PLAN.md` 工作记录仅在本地保留，不再入库。
+> This file preserves the migration record from before the documentation reorganization. It is for historical reference only and is no longer updated.
+> Dependency versions, API mappings, progress, and outstanding tasks may be outdated and must not be used directly as an implementation guide for the current branch.
+> For the current branch's published migration and validation status, see the [developer guide](../../../DEV.md#porting-notes). Detailed `FABRIC_PORT_PLAN.md` working notes are kept locally and are no longer tracked.
 
-## 原始记录
+## Original Record
 
-# ProjectE NeoForge → Fabric 1.21.1 移植计划
+# ProjectE NeoForge → Fabric 1.21.1 Port Plan
 
-> 状态文档:记录移植决策、阶段进度与遗留事项。每完成一个阶段更新对应章节的状态标记。
-> 目标:将 ProjectE(当前基于 NeoForge 21.1.148 / MC 1.21.1)完整移植为 Fabric mod。
+> Status document: records migration decisions, phase progress, and outstanding work. Update the corresponding status markers after completing each phase.
+> Goal: fully port ProjectE (currently based on NeoForge 21.1.148 / MC 1.21.1) to Fabric.
 
-## 一、现状盘点(2026-07-19 调查结论)
+## 1. Baseline Assessment (Findings from 2026-07-19)
 
-- 代码规模:480 个 Java 文件(api 69 / main 373 / datagen 28 / test 10),221 个文件直接 import `net.neoforged.*`
-- 映射:Mojang 官方映射 + Parchment(2024.11.17)——Loom 同样支持,**原版类引用全部保留不动**
-- 注册:自研包装层 `gameObjs/registration`(PEDeferredRegister/PEDeferredHolder 等 24 个类)包住了 NeoForge DeferredRegister,15 个注册表类调用点无需大改
-- 网络:vanilla `CustomPacketPayload` + `StreamCodec`,由 `network/PacketHandler` 统一注册,约 20 个包
-- 能力:8 个物品能力接口(IItemEmcHolder/IItemCharge/IPedestalItem/IModeChanger/IAlchBagItem/IAlchChestItem/IExtraFunction/IProjectileShooter)+ 玩家实体能力(Knowledge/AlchBag)+ 方块 IItemHandler 暴露;54 个文件使用 IItemHandler/ItemStackHandler
-- 附件:3 个玩家 Attachment(alchemical_bags / knowledge / gem_armor_state),均 copyOnDeath + Codec 序列化
-- 配置:NeoForge `ModConfigSpec`(client/common/server 三个 TOML),全 mod 大量调用缓存配置值
-- 资源:`src/datagen/generated` 已入库 792 个生成文件(配方/模型/战利品表/标签),1.21.1 两加载器通用 `c:` 标签
-- 事件:12 处 @SubscribeEvent + PECore 约 20 处 addListener + API 事件 4 个(NeoForge Event 子类)
-- 集成:JEI、EMI、Curios、Jade、WTHIT、TOP、CraftTweaker
+- Code size: 480 Java files (api 69 / main 373 / datagen 28 / test 10); 221 files directly import `net.neoforged.*`.
+- Mappings: official Mojang mappings + Parchment (2024.11.17), also supported by Loom. **Keep all vanilla class references unchanged.**
+- Registration: the custom `gameObjs/registration` wrapper layer (24 classes, including PEDeferredRegister/PEDeferredHolder) wraps NeoForge DeferredRegister; call sites in the 15 registry classes do not need major changes.
+- Networking: vanilla `CustomPacketPayload` + `StreamCodec`, centrally registered by `network/PacketHandler`; approximately 20 packets.
+- Capabilities: 8 item capability interfaces (IItemEmcHolder/IItemCharge/IPedestalItem/IModeChanger/IAlchBagItem/IAlchChestItem/IExtraFunction/IProjectileShooter), player entity capabilities (Knowledge/AlchBag), and block IItemHandler exposure; 54 files use IItemHandler/ItemStackHandler.
+- Attachments: 3 player attachments (alchemical_bags / knowledge / gem_armor_state), all using copyOnDeath + Codec serialization.
+- Configuration: NeoForge `ModConfigSpec` (three TOML files: client/common/server), with cached configuration values used throughout the mod.
+- Resources: 792 generated files under `src/datagen/generated` are tracked (recipes/models/loot tables/tags); 1.21.1 uses shared `c:` tags across both loaders.
+- Events: 12 @SubscribeEvent usages, approximately 20 addListener calls in PECore, and 4 API events (NeoForge Event subclasses).
+- Integrations: JEI, EMI, Curios, Jade, WTHIT, TOP, and CraftTweaker.
 
-## 二、已确认决策(用户拍板)
+## 2. Confirmed Decisions (Approved by the User)
 
-| 决策点 | 结论 |
+| Topic | Decision |
 |---|---|
-| 加载器 | Fabric(单加载器,原地替换,不做 Architectury 双端) |
-| 映射 | Mojmap + Parchment(Loom layered mappings) |
-| 配置系统 | **Forge Config API Port**(Fuzs),ModConfigSpec API 原样保留,JiJ 内嵌 |
-| 配方查看器 | **JEI + EMI + REI 三家都要**(JEI/EMI 移植现有插件,REI 基于共用抽象层新写原生插件) |
-| 方块信息 | Jade + WTHIT(均有 Fabric 版) |
-| 饰品栏 | Curios 集成重写为 **Trinkets** |
-| 放弃 | TOP(无 Fabric 1.21.1 版)、CraftTweaker(工作量大,遗留后续) |
-| datagen/test | 暂时移出编译,复用已生成资源;后续再移植到 Fabric Datagen |
+| Loader | Fabric only; replace the existing loader in place, without an Architectury dual-loader setup |
+| Mappings | Mojmap + Parchment (Loom layered mappings) |
+| Configuration system | **Forge Config API Port** (Fuzs); retain the ModConfigSpec API unchanged and embed it via JiJ |
+| Recipe viewers | **Support all three: JEI + EMI + REI**. Port the existing JEI/EMI plugins and write a new native REI plugin on the shared abstraction layer |
+| Block information | Jade + WTHIT (both have Fabric versions) |
+| Accessory slots | Rewrite Curios integration for **Trinkets** |
+| Dropped integrations | TOP (no Fabric 1.21.1 version) and CraftTweaker (substantial work; defer for later) |
+| datagen/test | Temporarily exclude from compilation and reuse generated resources; port to Fabric Datagen later |
 
-## 三、技术映射表
+## 3. Technical Mapping
 
-| NeoForge | Fabric 方案 |
+| NeoForge | Fabric replacement |
 |---|---|
-| `@Mod` + IEventBus 构造注入 | `ModInitializer` / `ClientModInitializer` entrypoint |
-| DeferredRegister(包装层内部) | 直接 `Registry.register`(保持包装层对外 API 不变) |
-| `NeoForgeRegistries.Keys.ATTACHMENT_TYPES` | Fabric Data Attachment API(`AttachmentRegistry`,persistent + copyOnDeath) |
-| NewRegistryEvent 自定义注册表(NSS_SERIALIZER) | `FabricRegistryBuilder` |
-| ItemCapability / EntityCapability / 方块能力 | Fabric `ItemApiLookup` / `EntityApiLookup` / `BlockApiLookup`(fabric-api-lookup-api-v1) |
-| `IItemHandler`/`ItemStackHandler`(neoforge.items) | **API 源集清洁室自建**同形接口(`moze_intel.projecte.api.item_handlers`),方块实体桥接 `WorldlyContainer` 保证漏斗/管道互通(Fabric ItemStorage.SIDED 对 Container 有自动回退) |
-| PayloadRegistrar / PacketDistributor | `PayloadTypeRegistry.playC2S/playS2C` + `ServerPlayNetworking`/`ClientPlayNetworking`,自建 `PEPacketContext` 让各包改动最小 |
-| ModConfigSpec + ModConfigEvent | Forge Config API Port v4(`NeoForgeConfigRegistry` + `NeoForgeModConfigEvents`),配置类零改动 |
-| NeoForge 事件总线(游戏事件) | Fabric 回调:ServerLifecycleEvents / ServerTickEvents / CommandRegistrationCallback / ResourceManagerHelper(SERVER_DATA reload)/ ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS(datapack sync)等 |
-| 无 Fabric 等价事件(ItemAttributeModifierEvent、部分玩家事件) | Mixin(ItemStack 属性收集、攻击/受伤钩子按需) |
-| PE API 事件(NeoForge Event 子类) | Fabric `Event<T>`(EventFactory.createArrayBacked) |
-| `ItemAbilities` / `getToolModifiedState` | 自研 ability 分发 + AW 打开原版映射表(AxeItem.STRIPPABLES / ShovelItem.FLATTENABLES / HoeItem.TILLABLES);外部检查改内部谓词 |
-| `state.isFlammable` / `onCaughtFire` | `FlammableBlockRegistry` + TNT 特判 |
-| FluidStack / IFluidHandler | Fabric Transfer API(FluidVariant / Storage<FluidVariant>),仅潮汐/火山护符与配方查看器展示用到 |
-| NeoForge PermissionAPI(PEPermissions) | fabric-permissions-api(me.lucko,JiJ),默认回退 OP 等级 |
-| NeoForge 条件配方(PERecipeConditions) | Fabric Resource Conditions(v1),生成 JSON 中 `neoforge:conditions` → `fabric:load_conditions` |
-| NeoForge data maps(炉燃料/堆肥) | 运行时注册(`FuelRegistry` / `CompostingChanceRegistry`) |
+| `@Mod` + constructor-injected IEventBus | `ModInitializer` / `ClientModInitializer` entrypoints |
+| DeferredRegister (inside the wrapper layer) | Direct `Registry.register` calls, preserving the wrapper's external API |
+| `NeoForgeRegistries.Keys.ATTACHMENT_TYPES` | Fabric Data Attachment API (`AttachmentRegistry`, persistent + copyOnDeath) |
+| NewRegistryEvent custom registry (NSS_SERIALIZER) | `FabricRegistryBuilder` |
+| ItemCapability / EntityCapability / block capabilities | Fabric `ItemApiLookup` / `EntityApiLookup` / `BlockApiLookup` (fabric-api-lookup-api-v1) |
+| `IItemHandler`/`ItemStackHandler` (neoforge.items) | **Clean-room implementation in the API source set** with interfaces matching the original shape (`moze_intel.projecte.api.item_handlers`); bridge block entities through `WorldlyContainer` for hopper/pipe interoperability (Fabric ItemStorage.SIDED automatically falls back to Container) |
+| PayloadRegistrar / PacketDistributor | `PayloadTypeRegistry.playC2S/playS2C` + `ServerPlayNetworking`/`ClientPlayNetworking`; implement `PEPacketContext` to minimize changes to individual packets |
+| ModConfigSpec + ModConfigEvent | Forge Config API Port v4 (`NeoForgeConfigRegistry` + `NeoForgeModConfigEvents`), with no changes to configuration classes |
+| NeoForge event bus (game events) | Fabric callbacks: ServerLifecycleEvents / ServerTickEvents / CommandRegistrationCallback / ResourceManagerHelper (SERVER_DATA reload) / ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS (datapack sync), etc. |
+| Events without Fabric equivalents (ItemAttributeModifierEvent and some player events) | Mixins for ItemStack attribute collection and attack/damage hooks as needed |
+| PE API events (NeoForge Event subclasses) | Fabric `Event<T>` (EventFactory.createArrayBacked) |
+| `ItemAbilities` / `getToolModifiedState` | Custom ability dispatch + AW access to vanilla mapping tables (AxeItem.STRIPPABLES / ShovelItem.FLATTENABLES / HoeItem.TILLABLES); replace external checks with internal predicates |
+| `state.isFlammable` / `onCaughtFire` | `FlammableBlockRegistry` + special handling for TNT |
+| FluidStack / IFluidHandler | Fabric Transfer API (FluidVariant / Storage<FluidVariant>); used only by the Evertide/Volcanite Amulets and recipe-viewer displays |
+| NeoForge PermissionAPI (PEPermissions) | fabric-permissions-api (me.lucko, JiJ), falling back to OP levels by default |
+| NeoForge conditional recipes (PERecipeConditions) | Fabric Resource Conditions (v1); convert `neoforge:conditions` → `fabric:load_conditions` in generated JSON |
+| NeoForge data maps (furnace fuel/composting) | Runtime registration (`FuelRegistry` / `CompostingChanceRegistry`) |
 | accesstransformer.cfg | `projecte.accesswidener` |
-| neoforge.mods.toml | `fabric.mod.json`(entrypoints/depends/AW/mixins/icon) |
-| commons-math3 shadow 重定位 | Loom `include`(JiJ,Fabric 嵌套 jar 机制无需重定位) |
-| NeoForge testframework 单测 | 暂时禁用 |
+| neoforge.mods.toml | `fabric.mod.json` (entrypoints/depends/AW/mixins/icon) |
+| commons-math3 shadow relocation | Loom `include` (JiJ; Fabric's nested-JAR mechanism does not require relocation) |
+| NeoForge testframework unit tests | Temporarily disabled |
 
-## 四、阶段划分(对应任务 #1–#7)
+## 4. Phases (Tasks #1–#7)
 
-1. **构建系统** — Loom 插件、mojmap+parchment、fabric.mod.json、AW 转换、依赖坐标(全部用 context7/tavily 核实最新版本)、datagen/test 移出编译。验收:`gradlew tasks` 配置通过、依赖解析成功。
-2. **核心兼容层** — item handler 自建 API、能力 → ApiLookup、注册包装层内部重写、附件、API 事件、PacketHandler、配置注册、PECore → ModInitializer。
-3. **main 源集批量移植** — 按包推进:gameObjs → emc → impl → handlers → utils → world_transmutation → events(含 Mixin)。
-4. **客户端** — ClientModInitializer:屏幕/渲染器/模型层/按键/物品属性/tooltip/玩家渲染。
-5. **资源修正** — conditions 转换、data maps 运行时化、NeoForge 专属资源清理。
-6. **集成** — JEI/EMI 移植 + REI 原生新写 + Jade/WTHIT 适配 + Curios→Trinkets 重写;全部 isModLoaded 门控。
-7. **编译修复与验证** — build 通过、jar 结构检查、runServer 冒烟、遗留清单归档。
+1. **Build system** — Loom plugin, mojmap+parchment, fabric.mod.json, AW conversion, dependency coordinates (verify all current versions with context7/tavily), and exclusion of datagen/test from compilation. Acceptance: `gradlew tasks` configures successfully and dependencies resolve.
+2. **Core compatibility layer** — Custom item handler API, capabilities → ApiLookup, registration-wrapper internals, attachments, API events, PacketHandler, configuration registration, and PECore → ModInitializer.
+3. **Main source-set migration** — Proceed package by package: gameObjs → emc → impl → handlers → utils → world_transmutation → events (including Mixins).
+4. **Client** — ClientModInitializer: screens/renderers/model layers/key bindings/item properties/tooltips/player rendering.
+5. **Resource fixes** — Convert conditions, move data maps to runtime registration, and clean up NeoForge-only resources.
+6. **Integrations** — Port JEI/EMI, write native REI support, adapt Jade/WTHIT, and rewrite Curios→Trinkets; gate all integrations with isModLoaded.
+7. **Compilation fixes and validation** — Successful build, JAR structure checks, runServer smoke test, and an archived outstanding-work checklist.
 
-## 五、风险与注意事项
+## 5. Risks and Considerations
 
-- **API 破坏性变更**:PE 公开 API 从 NeoForge 类型改为 Fabric/自建类型,现有 NeoForge 附属 mod 不兼容(不可避免,需在 README/API 文档注明)
-- **漏斗/管道互通**:方块实体必须实现 `WorldlyContainer`(Fabric 生态依赖 Transfer API 的自动回退),侧面访问规则要与原 IItemHandler 暴露逻辑一致
-- **Fabric Attachment copyOnDeath 语义**:与 NeoForge copyHandler 有差异(实现阶段核对 Fabric API 文档,必要时手动在 respawn 事件复制)
-- **ItemAbilities 外部互操作丧失**:其他 mod 无法再通过 NeoForge ability 体系识别 PE 工具(Fabric 无对应标准,用 `c:` 工具标签尽量补偿)
-- **版本坐标**:所有依赖版本必须实时查证(context7/tavily),禁止凭记忆写版本号
-- **本地构建环境**:GRADLE_USER_HOME 固定在项目内 `.gradle-home/`(gradlew 脚本注入);Gradle 发行包用腾讯云镜像下载
-- Windows 环境,PowerShell 为主;gradle 命令用 `.\gradlew`
+- **Breaking API changes**: the public PE API changes from NeoForge types to Fabric/custom types. Existing NeoForge add-ons are incompatible; this is unavoidable and must be documented in the README/API documentation.
+- **Hopper/pipe interoperability**: block entities must implement `WorldlyContainer` (the Fabric ecosystem relies on Transfer API's automatic fallback). Sided access rules must match the original IItemHandler exposure logic.
+- **Fabric Attachment copyOnDeath semantics**: these differ from NeoForge's copyHandler. Check the Fabric API documentation during implementation and copy manually on respawn if necessary.
+- **Loss of external ItemAbilities interoperability**: other mods can no longer identify PE tools through NeoForge's ability system. Fabric has no equivalent standard; compensate with `c:` tool tags where possible.
+- **Dependency coordinates**: verify all versions in real time with context7/tavily; do not supply version numbers from memory.
+- **Local build environment**: GRADLE_USER_HOME is fixed to the repository's `.gradle-home/` by the gradlew scripts; Gradle distributions are downloaded from the Tencent Cloud mirror.
+- Windows environment, primarily PowerShell; use `.\gradlew` for Gradle commands.
 
-## 六、进度跟踪
+## 6. Progress Tracking
 
-- [x] 调查与决策(本文档)
-- [x] 阶段1:构建系统
-- [x] 阶段2:核心兼容层
-- [x] 阶段3:main 移植
-- [x] 阶段4:客户端
-- [x] 阶段5:资源修正
-- [x] 阶段6:集成(JEI/EMI/REI/WTHIT/Jade 已适配;Curios→Trinkets 已重写)
-- [ ] 阶段7:运行验证(runServer 冒烟测试)
+- [x] Investigation and decisions (this document)
+- [x] Phase 1: Build system
+- [x] Phase 2: Core compatibility layer
+- [x] Phase 3: Main migration
+- [x] Phase 4: Client
+- [x] Phase 5: Resource fixes
+- [x] Phase 6: Integrations (JEI/EMI/REI/WTHIT/Jade adapted; Curios→Trinkets rewritten)
+- [ ] Phase 7: Runtime validation (runServer smoke test)
 
-## 七、遗留事项(移植完成后)
+## 7. Outstanding Work (After the Port)
 
-### 已知行为差异/缺口(移植中产生,待后续补齐)
-- ~~**方块实体漏斗互通缺失**:~~✅ 已修复(2026-07-20):PEWorldlyContainer 接口已实现,7 个带 INVENTORY_PROVIDER 的 BE 均已适配
-- ~~**Arcana/疾风戒指创造飞行冲突**:~~✅ 已修复(2026-07-20):由 InternalAbilities 统一管理 mayfly,避免 Arcana 在同一 tick 撤销疾风戒指的飞行权限
-- ~~**贤者之石世界转换表为空**:~~✅ 已修复(2026-07-20):WorldTransmutationManager 已注册为 Fabric SERVER_DATA reload listener
-- ~~**物质熔炉拒绝 ProjectE 燃料**:~~✅ 已修复(2026-07-20):三类燃料及方块形态运行时注册到 Fabric FuelRegistry,熔炉槽位只接受 ProjectE 燃料或 EMC Holder
-- ~~**物质工具 3x 模式不生效**:~~✅ 已修复(2026-07-20):移除原方块删除后的坐标二次命中要求,保留命中面推导用于范围挖掘
-- **卡塔尔剪切不再翻倍掉落**:vanilla Shearable.shear() 直接生成物品实体,无法获取掉落列表翻倍;后续需用 Mixin 拦截或重新实现剪切逻辑
-- **锄头 AOE 耕地仅支持原版转换表**(硬编码 [VanillaCopy]),模组自定义耕地块不参与 AOE。
-- **可取消事件钩子移除**:水弹造石、VoidRing 传送、新星爆炸不再可被其他 mod 事件拦截。
-- **GemLegs 跳跃检测**改为速度启发式(原 LivingJumpEvent)。
-- **canPerformAction/ItemAbility 体系删除**:外部 mod 无法通过该体系识别 PE 工具。
-- **JEI 切屏标记(switchingToJEI)暂缺**:Phase 6 恢复。
-- ~~**REI 未适配**~~:✅ 已适配(2026-07-22):基于共用抽象层 `integration/recipe_viewer/rei` 新写原生 `REIClientPlugin`(收集器 + 世界转换两个分类 / 显示 + 工作站),fabric.mod.json 加 `rei_client` 入口点。**留白**:物品子类型比较(模式 / 存储 EMC 区分为不同条目,EMI/JEI 已有)未移植,REI 的 `ItemComparatorRegistry` 走不同 API,后续可补。
-- ~~**Curios 未适配**~~:✅ 重写为 Trinkets(2026-07-22):`IntegrationHelper` 三方法经 `isModLoaded` 门控委派到 `integration/trinkets`,13 个饰品经 `registerCuriosCapability`→`TrinketsApi.registerTrinket` 注册,`getCuriosInventory` 返回覆盖佩戴库存的 `IItemHandler`(活引用,支持原地改),`IExposesCurioAttributes`(Arcana)属性经 `Trinket.getModifiers` 生效;数据包 `data/trinkets/entities/projecte.json`(玩家授 hand/ring + chest/necklace 槽)+ 两个槽位 item tag。**留白**:佩戴戒指的主动 tick 效果仍受各物品 `inventoryTick` 的 `hotBarOrOffHand` 门控(沿用物品既有设计,佩戴态不触发);佩戴饰品的玩家模型渲染(`TrinketRenderer`)未做(纯外观)。
+### Known Behavioral Differences/Gaps Introduced During Migration
 
-### 原有遗留
-- datagen 源集移植到 Fabric Data Generation API
-- test 源集脱离 NeoForge testframework
-- CraftTweaker Fabric 集成评估
-- README 更新(Fabric 版说明、API 变更公告)
+- ~~**Missing block-entity hopper interoperability**:~~ ✅ Fixed (2026-07-20): the PEWorldlyContainer interface is implemented, and all 7 block entities with INVENTORY_PROVIDER have been adapted.
+- ~~**Arcana/Swiftwolf's Rending Gale creative-flight conflict**:~~ ✅ Fixed (2026-07-20): InternalAbilities centrally manages mayfly, preventing Arcana from revoking the ring's flight permission in the same tick.
+- ~~**Empty Philosopher's Stone world-transmutation table**:~~ ✅ Fixed (2026-07-20): WorldTransmutationManager is registered as a Fabric SERVER_DATA reload listener.
+- ~~**Matter furnaces reject ProjectE fuels**:~~ ✅ Fixed (2026-07-20): the three fuel types and their block forms are registered at runtime with Fabric FuelRegistry. Furnace slots accept only ProjectE fuels or an EMC Holder.
+- ~~**Matter-tool 3x mode has no effect**:~~ ✅ Fixed (2026-07-20): removed the requirement for a second hit at the original position after the block was deleted; hit-face inference is retained for area mining.
+- **Katar shearing no longer doubles drops**: vanilla Shearable.shear() spawns item entities directly, so there is no drop list to double. A Mixin interception or reimplementation of shearing is needed later.
+- **Hoe AOE tilling supports only vanilla conversion tables** (hard-coded [VanillaCopy]); modded tillable blocks do not participate in AOE.
+- **Cancellable event hooks removed**: water-projectile stone creation, VoidRing teleportation, and Nova explosions can no longer be intercepted through other mods' event handlers.
+- **GemLegs jump detection** now uses a velocity heuristic instead of LivingJumpEvent.
+- **canPerformAction/ItemAbility system removed**: external mods can no longer identify PE tools through that system.
+- **JEI screen-switch flag (switchingToJEI) temporarily missing**: restore in Phase 6.
+- ~~**REI not adapted**~~: ✅ Adapted (2026-07-22): a native `REIClientPlugin` was written under `integration/recipe_viewer/rei` on the shared abstraction layer, with two categories (Collector + world transmutation), displays, and workstations; fabric.mod.json includes a `rei_client` entrypoint. **Remaining gap**: item subtype comparison, which treats modes/stored EMC as separate entries and already exists for EMI/JEI, has not been ported. REI's `ItemComparatorRegistry` uses a different API and can be supported later.
+- ~~**Curios not adapted**~~: ✅ Rewritten for Trinkets (2026-07-22): three `IntegrationHelper` methods delegate to `integration/trinkets` behind `isModLoaded` checks. Thirteen accessories are registered through `registerCuriosCapability`→`TrinketsApi.registerTrinket`. `getCuriosInventory` returns an `IItemHandler` over the equipped inventory (a live reference supporting in-place changes), and `IExposesCurioAttributes` (Arcana) modifiers are exposed through `Trinket.getModifiers`. The datapack includes `data/trinkets/entities/projecte.json`, granting players hand/ring + chest/necklace slots, plus two slot item tags. **Remaining gaps**: active tick effects for equipped rings are still gated by each item's `inventoryTick` `hotBarOrOffHand` check, preserving the existing item design, so equipped items do not trigger them. Player-model rendering for equipped accessories (`TrinketRenderer`) is not implemented; this is cosmetic only.
+
+### Pre-Existing Outstanding Work
+
+- Port the datagen source set to the Fabric Data Generation API.
+- Remove the test source set's dependency on NeoForge testframework.
+- Evaluate CraftTweaker Fabric integration.
+- Update the README with Fabric-version information and an API-change announcement.
