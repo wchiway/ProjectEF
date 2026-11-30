@@ -2,59 +2,45 @@ package moze_intel.projecte.utils;
 
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Util;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Explosion;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerExplosion;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-public class NovaExplosion extends Explosion {
+public class NovaExplosion extends ServerExplosion {
 
-	// Copies of private super fields
-	private final Level level;
+	private final List<BlockPos> particlePositions = new ArrayList<>();
 
-	public NovaExplosion(Level level, @Nullable Entity entity, double x, double y, double z, float radius, Explosion.BlockInteraction mode) {
-		//Nova Explosions don't cause fire
-		super(level, entity, x, y, z, radius, false, mode);
-		this.level = level;
+	public NovaExplosion(ServerLevel level, @Nullable Entity entity, double x, double y, double z, float radius, BlockInteraction mode) {
+		// Vanilla handles resistance, entity damage, knockback and the explosion game event. Nova explosions cause no fire.
+		super(level, entity, null, null, new Vec3(x, y, z), radius, false, mode);
 	}
 
-	// [VanillaCopy] super, but collecting all drops into one place, and no fire (so we don't have to copy that bit)
-	// We also sync the sound playing and particles by the caller instead of here, so we don't bother copying those either
+	// Widened by the class tweaker: collect all normal block drops at the placer instead of scattering them.
 	@Override
-	public void finalizeExplosion(boolean spawnParticles) {
-		finalizeExplosion();
+	protected void interactWithBlocks(List<BlockPos> toBlow) {
+		particlePositions.clear();
+		NonNullList<ItemStack> allDrops = NonNullList.create();
+		Util.shuffle(toBlow, level().getRandom());
+		for (BlockPos pos : toBlow) {
+			BlockState state = level().getBlockState(pos);
+			if (!state.isAir()) {
+				particlePositions.add(pos);
+			}
+			state.onExplosionHit(level(), pos, this, (stack, position) -> allDrops.add(stack));
+		}
+		LivingEntity placer = getIndirectSourceEntity();
+		WorldHelper.createLootDrop(allDrops, level(), placer == null ? center() : placer.position());
 	}
 
-	public List<BlockPos> finalizeExplosion() {
-		List<BlockPos> particlePositions = new ArrayList<>();
-		boolean interactsWithBlocks = interactsWithBlocks();
-		List<BlockPos> toBlow = getToBlow();
-		if (interactsWithBlocks) {
-			this.level.getProfiler().push("explosion_blocks");
-
-			NonNullList<ItemStack> allDrops = NonNullList.create();
-			Util.shuffle(toBlow, this.level.random);
-
-			for (BlockPos pos : toBlow) {
-				BlockState state = level.getBlockState(pos);
-				if (!state.isAir()) {
-					particlePositions.add(pos);
-				}
-				// PE: Collect the drops we can, spawn the stuff we can't
-				state.onExplosionHit(this.level, pos, this, (stack, position) -> allDrops.add(stack));
-			}
-
-			// PE: Drop all together
-			LivingEntity placer = getIndirectSourceEntity();
-			WorldHelper.createLootDrop(allDrops, level, placer == null ? center() : placer.position());
-			this.level.getProfiler().pop();
-		}
-		return particlePositions;
+	public List<BlockPos> getParticlePositions() {
+		return List.copyOf(particlePositions);
 	}
 }

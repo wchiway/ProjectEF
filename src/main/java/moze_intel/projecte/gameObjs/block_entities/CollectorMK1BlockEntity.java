@@ -17,8 +17,8 @@ import moze_intel.projecte.utils.WorldHelper;
 import moze_intel.projecte.utils.text.TextComponentUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
@@ -284,7 +284,7 @@ public class CollectorMK1BlockEntity extends EmcBlockEntity implements MenuProvi
 	}
 
 	public static int getSunLevel(@NotNull Level level, @NotNull BlockPos pos) {
-		if (level.dimensionType().ultraWarm()) {
+		if (Boolean.TRUE.equals(level.environmentAttributes().getValue(net.minecraft.world.attribute.EnvironmentAttributes.WATER_EVAPORATES, pos))) {
 			return 16;
 		}
 		return level.getMaxLocalRawBrightness(pos.above()) + 1;
@@ -316,19 +316,19 @@ public class CollectorMK1BlockEntity extends EmcBlockEntity implements MenuProvi
 	}
 
 	@Override
-	public void loadAdditional(@NotNull CompoundTag tag, @NotNull HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
-		unprocessedEMC = tag.getDouble("unprocessed_emc");
-		input.deserializeNBT(registries, tag.getCompound("input"));
-		auxSlots.deserializeNBT(registries, tag.getCompound("aux_slots"));
+	public void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		unprocessedEMC = input.getDoubleOr("unprocessed_emc", 0);
+		BlockEntitySerialization.loadNested(input, "input", this.input);
+		BlockEntitySerialization.loadNested(input, "aux_slots", auxSlots);
 	}
 
 	@Override
-	protected void saveAdditional(@NotNull CompoundTag tag, @NotNull HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
-		tag.putDouble("unprocessed_emc", unprocessedEMC);
-		tag.put("input", input.serializeNBT(registries));
-		tag.put("aux_slots", auxSlots.serializeNBT(registries));
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
+		output.putDouble("unprocessed_emc", unprocessedEMC);
+		BlockEntitySerialization.saveNested(output, "input", input);
+		BlockEntitySerialization.saveNested(output, "aux_slots", auxSlots);
 	}
 
 	private static void sendRelayBonus(@NotNull Level level, @NotNull BlockPos pos) {

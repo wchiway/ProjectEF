@@ -77,7 +77,7 @@ public abstract class EmcBlockEntity extends BaseEmcBlockEntity {
 			//Only mark the chunk as dirty at most once per tick
 			ChunkAccess chunk = level.getChunk(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()), ChunkStatus.FULL, false);
 			if (chunk != null) {
-				chunk.setUnsaved(true);
+				chunk.markUnsaved();
 			}
 			lastSave = time;
 		}

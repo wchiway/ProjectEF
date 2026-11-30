@@ -125,7 +125,7 @@ public class TransmutationContainer extends PEHandContainer {
 				//Note: We can just set the size here as newStack is a copy stack used for modifications
 				stack.setCount(stack.getMaxStackSize());
 				//Check how much we can fit of the stack
-				int itemsRoomFor = stack.getCount() - ItemHelper.simulateFit(player.getInventory().items, stack);
+				int itemsRoomFor = stack.getCount() - ItemHelper.simulateFit(player.getInventory().getNonEquipmentItems(), stack);
 				if (itemsRoomFor == 1) {
 					long availableEMC = transmutationInventory.getAvailableEmcAsLong();
 					if (itemEmc > availableEMC) {

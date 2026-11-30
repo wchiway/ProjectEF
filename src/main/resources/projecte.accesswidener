@@ -58,3 +58,6 @@ mutable field net/minecraft/world/item/Item craftingRemainingItem Lnet/minecraft
 # explosion instead of the vanilla 4.0F one (NeoForge patches this method to protected).
 # PrimedTnt#tick already invokes it virtually, so widening it is enough for the override to dispatch.
 extendable method net/minecraft/world/entity/item/PrimedTnt explode ()V
+
+# Nova explosions retain vanilla damage/resistance and replace only block drop collection.
+extendable method net/minecraft/world/level/ServerExplosion interactWithBlocks (Ljava/util/List;)V

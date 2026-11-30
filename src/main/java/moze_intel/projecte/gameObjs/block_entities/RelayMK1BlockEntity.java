@@ -12,8 +12,8 @@ import moze_intel.projecte.gameObjs.registries.PEBlockEntityTypes;
 import moze_intel.projecte.utils.text.PELang;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
@@ -173,19 +173,19 @@ public class RelayMK1BlockEntity extends EmcBlockEntity implements MenuProvider,
 	}
 
 	@Override
-	public void loadAdditional(@NotNull CompoundTag tag, @NotNull HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
-		input.deserializeNBT(registries, tag.getCompound("input"));
-		output.deserializeNBT(registries, tag.getCompound("output"));
-		bonusEMC = tag.getDouble("bonus_emc");
+	public void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		BlockEntitySerialization.loadNested(input, "input", this.input);
+		BlockEntitySerialization.loadNested(input, "output", this.output);
+		bonusEMC = input.getDoubleOr("bonus_emc", 0);
 	}
 
 	@Override
-	protected void saveAdditional(@NotNull CompoundTag tag, @NotNull HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
-		tag.put("input", input.serializeNBT(registries));
-		tag.put("output", output.serializeNBT(registries));
-		tag.putDouble("bonus_emc", bonusEMC);
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
+		BlockEntitySerialization.saveNested(output, "input", input);
+		BlockEntitySerialization.saveNested(output, "output", this.output);
+		output.putDouble("bonus_emc", bonusEMC);
 	}
 
 	@Override

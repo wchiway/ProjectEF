@@ -2,6 +2,8 @@ package moze_intel.projecte.gameObjs.registration.impl;
 
 import java.util.function.Function;
 import java.util.function.Supplier;
+import moze_intel.projecte.gameObjs.items.IBlockItemTooltip;
+import moze_intel.projecte.gameObjs.items.TooltipBlockItem;
 import moze_intel.projecte.gameObjs.registration.DoubleDeferredRegister;
 import moze_intel.projecte.gameObjs.registration.PEDeferredHolder;
 import moze_intel.projecte.gameObjs.registration.impl.BlockRegistryObject.WallOrFloorBlockRegistryObject;
@@ -26,7 +28,7 @@ public class BlockDeferredRegister extends DoubleDeferredRegister<Block, Item> {
 	}
 
 	public <BLOCK extends Block> BlockRegistryObject<BLOCK, BlockItem> register(String name, Function<BlockBehaviour.Properties, BLOCK> blockFactory) {
-		return register(name, blockFactory, block -> new BlockItem(block, itemProperties(block)));
+		return register(name, blockFactory, block -> createBlockItem(block, itemProperties(block)));
 	}
 
 	public <BLOCK extends Block, ITEM extends BlockItem> BlockRegistryObject<BLOCK, ITEM> register(String name,
@@ -35,13 +37,18 @@ public class BlockDeferredRegister extends DoubleDeferredRegister<Block, Item> {
 	}
 
 	public <BLOCK extends Block> BlockRegistryObject<BLOCK, BlockItem> register(String name, Supplier<? extends BLOCK> blockSupplier) {
-		return register(name, blockSupplier, block -> new BlockItem(block, itemProperties(block)));
+		return register(name, blockSupplier, block -> createBlockItem(block, itemProperties(block)));
 	}
 
 	/** Creates keyed block item properties after the corresponding block has been registered. */
 	public Item.Properties itemProperties(Block block) {
 		ResourceKey<Block> blockKey = BuiltInRegistries.BLOCK.getResourceKey(block).orElseThrow();
 		return new Item.Properties().setId(ResourceKey.create(Registries.ITEM, blockKey.identifier())).useBlockDescriptionPrefix();
+	}
+
+	/** Creates the appropriate block item while preserving standard item properties. */
+	public BlockItem createBlockItem(Block block, Item.Properties properties) {
+		return block instanceof IBlockItemTooltip ? new TooltipBlockItem(block, properties) : new BlockItem(block, properties);
 	}
 
 	private ResourceKey<Block> blockKey(String name) {

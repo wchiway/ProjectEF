@@ -40,7 +40,7 @@ public class ToolTipEvent {
 		}
 
 		if (ProjectEConfig.client.tagToolTips.get()) {
-			current.getTags().forEach(tag -> tooltip.add(Component.literal("#" + tag.location())));
+			current.typeHolder().tags().forEach(tag -> tooltip.add(Component.literal("#" + tag.location())));
 		}
 
 		if (ProjectEConfig.client.emcToolTips.get() && (!ProjectEConfig.client.shiftEmcToolTips.get() || shiftDown)) {

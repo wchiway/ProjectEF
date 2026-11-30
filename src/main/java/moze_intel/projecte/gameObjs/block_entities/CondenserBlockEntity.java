@@ -1,6 +1,5 @@
 package moze_intel.projecte.gameObjs.block_entities;
 
-import com.mojang.serialization.DataResult;
 import moze_intel.projecte.api.ItemInfo;
 import moze_intel.projecte.api.event.PlayerAttemptCondenserSetEvent;
 import moze_intel.projecte.api.proxy.IEMCProxy;
@@ -13,10 +12,8 @@ import moze_intel.projecte.gameObjs.registries.PEBlocks;
 import moze_intel.projecte.utils.text.TextComponentUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -225,25 +222,18 @@ public class CondenserBlockEntity extends EmcChestBlockEntity implements PEWorld
 	}
 
 	@Override
-	public void loadAdditional(@NotNull CompoundTag tag, @NotNull HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
-		inputInventory.deserializeNBT(registries, tag.getCompound("input"));
-		if (tag.contains("lock")) {
-			lockInfo = ItemInfo.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), tag.get("lock")).result().orElse(null);
-		} else {
-			lockInfo = null;
-		}
+	public void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		BlockEntitySerialization.loadNested(input, "input", inputInventory);
+		lockInfo = input.read("lock", ItemInfo.CODEC).orElse(null);
 	}
 
 	@Override
-	protected void saveAdditional(@NotNull CompoundTag tag, @NotNull HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
-		tag.put("input", inputInventory.serializeNBT(registries));
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
+		BlockEntitySerialization.saveNested(output, "input", inputInventory);
 		if (lockInfo != null) {
-			DataResult<Tag> result = ItemInfo.CODEC.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), lockInfo);
-			if (result.isSuccess()) {
-				tag.put("lock", result.getOrThrow());
-			}
+			output.store("lock", ItemInfo.CODEC, lockInfo);
 		}
 	}
 

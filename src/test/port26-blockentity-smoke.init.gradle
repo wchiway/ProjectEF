@@ -1,0 +1,22 @@
+// Standalone storage checks, independent of the disabled legacy JUnit source set.
+// gradlew -I src/test/port26-blockentity-smoke.init.gradle runPort26BlockEntitySmoke --no-configuration-cache
+allprojects {
+    plugins.withId('java') {
+        def smokeClasses = layout.buildDirectory.dir('classes/port26BlockEntitySmoke')
+        def smokeCompile = tasks.register('compilePort26BlockEntitySmoke', JavaCompile) {
+            dependsOn tasks.named('compileApiJava')
+            source files('src/main/java/moze_intel/projecte/gameObjs/block_entities/BlockEntitySerialization.java',
+                    'src/test/java/moze_intel/projecte/gameObjs/block_entities/BlockEntitySerializationSmoke.java')
+            classpath = sourceSets.api.output + configurations.compileClasspath
+            destinationDirectory = smokeClasses
+            javaCompiler = javaToolchains.compilerFor(java.toolchain)
+            options.encoding = 'UTF-8'
+        }
+        tasks.register('runPort26BlockEntitySmoke', JavaExec) {
+            dependsOn smokeCompile
+            classpath = files(smokeClasses, sourceSets.api.output, configurations.runtimeClasspath)
+            mainClass = 'moze_intel.projecte.gameObjs.block_entities.BlockEntitySerializationSmoke'
+            javaLauncher = javaToolchains.launcherFor(java.toolchain)
+        }
+    }
+}

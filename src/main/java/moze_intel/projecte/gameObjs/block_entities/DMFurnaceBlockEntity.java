@@ -20,8 +20,11 @@ import moze_intel.projecte.utils.text.PELang;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -108,7 +111,7 @@ public class DMFurnaceBlockEntity extends EmcBlockEntity implements MenuProvider
 
 	protected final int ticksBeforeSmelt;
 	private final int efficiencyBonus;
-	private final Object2IntOpenHashMap<Identifier> recipesUsed = new Object2IntOpenHashMap<>();
+	private final Object2IntOpenHashMap<ResourceKey<net.minecraft.world.item.crafting.Recipe<?>>> recipesUsed = new Object2IntOpenHashMap<>();
 	private final RecipeManager.CachedCheck<SingleRecipeInput, SmeltingRecipe> quickCheck;
 
 	@Nullable
@@ -267,7 +270,7 @@ public class DMFurnaceBlockEntity extends EmcBlockEntity implements MenuProvider
 					fuelItem.shrink(1);
 					furnace.fuelInv.onContentsChanged(0);
 					if (fuelItem.isEmpty()) {
-						furnace.fuelInv.setStackInSlot(0, copy.getItem().hasCraftingRemainingItem() ? new ItemStack(copy.getItem().getCraftingRemainingItem()) : ItemStack.EMPTY);
+						furnace.fuelInv.setStackInSlot(0, copy.getItem().getCraftingRemainder().create());
 					}
 					furnace.markDirty(level, pos, false);
 				}
@@ -356,10 +359,13 @@ public class DMFurnaceBlockEntity extends EmcBlockEntity implements MenuProvider
 		}
 		//Note: We copy the input and fuel so that if anyone attempts to mutate the input from assemble then there is no side effects that occur
 		SingleRecipeInput recipeInput = new SingleRecipeInput(input.copyWithCount(1));
-		Optional<RecipeHolder<SmeltingRecipe>> optionalRecipe = quickCheck.getRecipeFor(recipeInput, level);
+		if (!(level instanceof ServerLevel serverLevel)) {
+			return RecipeResult.EMPTY;
+		}
+		Optional<RecipeHolder<SmeltingRecipe>> optionalRecipe = quickCheck.getRecipeFor(recipeInput, serverLevel);
 		if (optionalRecipe.isPresent()) {
 			RecipeHolder<SmeltingRecipe> recipeHolder = optionalRecipe.get();
-			return new RecipeResult(recipeHolder, recipeHolder.value().assemble(recipeInput, level.registryAccess()));
+			return new RecipeResult(recipeHolder, recipeHolder.value().assemble(recipeInput));
 		}
 		return RecipeResult.EMPTY;
 	}
@@ -370,7 +376,7 @@ public class DMFurnaceBlockEntity extends EmcBlockEntity implements MenuProvider
 
 	private void smeltItem(@NotNull Level level, @NotNull RecipeResult recipeResult) {
 		ItemStack toSmelt = getItemToSmelt();
-		ItemStack smeltResult = recipeResult.scaledResult(level.random, getDoubleChance(toSmelt));
+		ItemStack smeltResult = recipeResult.scaledResult(level.getRandom(), getDoubleChance(toSmelt));
 		if (!smeltResult.isEmpty()) {//Double-check the result isn't somehow empty
 			ItemHandlerHelper.insertItemStacked(outputInventory, smeltResult, false);
 
@@ -404,14 +410,14 @@ public class DMFurnaceBlockEntity extends EmcBlockEntity implements MenuProvider
 	}
 
 	private int getItemBurnTime(ItemStack stack) {
-		return AbstractFurnaceBlockEntity.getFuel().getOrDefault(stack.getItem(), 0) * ticksBeforeSmelt / AbstractFurnaceBlockEntity.BURN_TIME_STANDARD * efficiencyBonus;
+		return level == null ? 0 : level.fuelValues().burnDuration(stack) * ticksBeforeSmelt / AbstractFurnaceBlockEntity.BURN_TIME_STANDARD * efficiencyBonus;
 	}
 
 	private int getTotalCookTime(RecipeResult recipeResult) {
 		if (recipeResult.recipeHolder() == null) {
 			return ticksBeforeSmelt;
 		}
-		int cookingTime = recipeResult.recipeHolder().value().getCookingTime();
+		int cookingTime = recipeResult.recipeHolder().value().cookingTime();
 		return Mth.ceil(ticksBeforeSmelt * cookingTime / (float) AbstractFurnaceBlockEntity.BURN_TIME_STANDARD);
 	}
 
@@ -424,38 +430,36 @@ public class DMFurnaceBlockEntity extends EmcBlockEntity implements MenuProvider
 	}
 
 	@Override
-	public void loadAdditional(@NotNull CompoundTag tag, @NotNull HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
-		litTime = tag.getInt("burn_time");
-		cookingProgress = tag.getInt("cook_time");
-		cookingTotalTime = tag.getInt("cook_time_total");
-		fuelInv.deserializeNBT(registries, tag.getCompound("fuel"));
-		inputInventory.deserializeNBT(registries, tag.getCompound("input"));
-		outputInventory.deserializeNBT(registries, tag.getCompound("output"));
+	public void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		litTime = input.getIntOr("burn_time", 0);
+		cookingProgress = input.getIntOr("cook_time", 0);
+		cookingTotalTime = input.getIntOr("cook_time_total", 0);
+		BlockEntitySerialization.loadNested(input, "fuel", fuelInv);
+		BlockEntitySerialization.loadNested(input, "input", inputInventory);
+		BlockEntitySerialization.loadNested(input, "output", outputInventory);
 		litDuration = getItemBurnTime(getFuelItem());
-		//[VanillaCopy] AbstractFurnaceBlockEntity
-		CompoundTag usedRecipes = tag.getCompound("recipes_used");
-		for (String recipeId : usedRecipes.getAllKeys()) {
-			this.recipesUsed.put(Identifier.parse(recipeId), usedRecipes.getInt(recipeId));
+		CompoundTag usedRecipes = input.read("recipes_used", CompoundTag.CODEC).orElseGet(CompoundTag::new);
+		for (String recipeId : usedRecipes.keySet()) {
+			this.recipesUsed.put(ResourceKey.create(Registries.RECIPE, Identifier.parse(recipeId)), usedRecipes.getIntOr(recipeId, 0));
 		}
 	}
 
 	@Override
-	protected void saveAdditional(@NotNull CompoundTag tag, @NotNull HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
-		tag.putInt("burn_time", litTime);
-		tag.putInt("cook_time", cookingProgress);
-		tag.putInt("cook_time_total", this.cookingTotalTime);
-		tag.put("input", inputInventory.serializeNBT(registries));
-		tag.put("output", outputInventory.serializeNBT(registries));
-		tag.put("fuel", fuelInv.serializeNBT(registries));
-		//[VanillaCopy] AbstractFurnaceBlockEntity
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
+		output.putInt("burn_time", litTime);
+		output.putInt("cook_time", cookingProgress);
+		output.putInt("cook_time_total", cookingTotalTime);
+		BlockEntitySerialization.saveNested(output, "input", inputInventory);
+		BlockEntitySerialization.saveNested(output, "output", outputInventory);
+		BlockEntitySerialization.saveNested(output, "fuel", fuelInv);
 		CompoundTag usedRecipes = new CompoundTag();
-		for (Iterator<Object2IntMap.Entry<Identifier>> iterator = Object2IntMaps.fastIterator(recipesUsed); iterator.hasNext(); ) {
-			Object2IntMap.Entry<Identifier> entry = iterator.next();
-			usedRecipes.putInt(entry.getKey().toString(), entry.getIntValue());
+		for (Iterator<Object2IntMap.Entry<ResourceKey<net.minecraft.world.item.crafting.Recipe<?>>>> iterator = Object2IntMaps.fastIterator(recipesUsed); iterator.hasNext(); ) {
+			Object2IntMap.Entry<ResourceKey<net.minecraft.world.item.crafting.Recipe<?>>> entry = iterator.next();
+			usedRecipes.putInt(entry.getKey().identifier().toString(), entry.getIntValue());
 		}
-		tag.put("recipes_used", usedRecipes);
+		output.store("recipes_used", CompoundTag.CODEC, usedRecipes);
 	}
 
 	@Override
@@ -480,7 +484,7 @@ public class DMFurnaceBlockEntity extends EmcBlockEntity implements MenuProvider
 
 	//[VanillaCopy] AbstractFurnaceBlockEntity
 	public void awardUsedRecipesAndPopExperience(ServerPlayer player) {
-		List<RecipeHolder<?>> recipes = getRecipesToAwardAndPopExperience(player.serverLevel(), player.position());
+		List<RecipeHolder<?>> recipes = getRecipesToAwardAndPopExperience((ServerLevel) player.level(), player.position());
 		player.awardRecipes(recipes);
 
 		for (RecipeHolder<?> recipeholder : recipes) {
@@ -494,17 +498,17 @@ public class DMFurnaceBlockEntity extends EmcBlockEntity implements MenuProvider
 
 	//[VanillaCopy] AbstractFurnaceBlockEntity
 	public List<RecipeHolder<?>> getRecipesToAwardAndPopExperience(ServerLevel level, Vec3 popVec) {
-		RecipeManager recipeManager = level.getRecipeManager();
+		RecipeManager recipeManager = level.getServer().getRecipeManager();
 		List<RecipeHolder<?>> list = new ArrayList<>();
-		for (Iterator<Object2IntMap.Entry<Identifier>> iterator = Object2IntMaps.fastIterator(recipesUsed); iterator.hasNext(); ) {
-			Object2IntMap.Entry<Identifier> entry = iterator.next();
+		for (Iterator<Object2IntMap.Entry<ResourceKey<net.minecraft.world.item.crafting.Recipe<?>>>> iterator = Object2IntMaps.fastIterator(recipesUsed); iterator.hasNext(); ) {
+			Object2IntMap.Entry<ResourceKey<net.minecraft.world.item.crafting.Recipe<?>>> entry = iterator.next();
 			Optional<RecipeHolder<?>> optionalRecipe = recipeManager.byKey(entry.getKey());
 			if (optionalRecipe.isPresent()) {
 				RecipeHolder<?> recipeHolder = optionalRecipe.get();
 				list.add(recipeHolder);
 				//Validate it is actually a cooking recipe
 				if (recipeHolder.value() instanceof SmeltingRecipe recipe) {
-					createExperience(level, popVec, entry.getIntValue(), recipe.getExperience());
+					createExperience(level, popVec, entry.getIntValue(), recipe.experience());
 				}
 			}
 		}
