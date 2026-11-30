@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Entity.class)
 public abstract class EntityMixin {
 
-	@Inject(method = "isInvulnerableTo", at = @At("HEAD"), cancellable = true)
+	@Inject(method = "isInvulnerableToBase(Lnet/minecraft/world/damagesource/DamageSource;)Z", at = @At("HEAD"), cancellable = true)
 	private void projecte$fireProtection(DamageSource source, CallbackInfoReturnable<Boolean> cir) {
 		if ((Object) this instanceof ServerPlayer player && PlayerEvents.isFireInvulnerable(player, source)) {
 			cir.setReturnValue(true);

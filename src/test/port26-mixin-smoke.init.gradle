@@ -1,0 +1,21 @@
+// Inspect compiled Mixins and vanilla class bytes without launching Minecraft.
+// gradlew -I src/test/port26-mixin-smoke.init.gradle runPort26MixinSmoke --no-configuration-cache
+allprojects {
+    plugins.withId('java') {
+        def smokeClasses = layout.buildDirectory.dir('classes/port26MixinSmoke')
+        def smokeCompile = tasks.register('compilePort26MixinSmoke', JavaCompile) {
+            dependsOn tasks.named('classes')
+            source files('src/test/java/moze_intel/projecte/mixin/MixinTargetSmoke.java')
+            classpath = sourceSets.main.runtimeClasspath
+            destinationDirectory = smokeClasses
+            javaCompiler = javaToolchains.compilerFor(java.toolchain)
+            options.encoding = 'UTF-8'
+        }
+        tasks.register('runPort26MixinSmoke', JavaExec) {
+            dependsOn smokeCompile
+            classpath = files(smokeClasses, sourceSets.main.runtimeClasspath)
+            mainClass = 'moze_intel.projecte.mixin.MixinTargetSmoke'
+            javaLauncher = javaToolchains.launcherFor(java.toolchain)
+        }
+    }
+}
