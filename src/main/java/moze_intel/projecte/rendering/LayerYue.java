@@ -1,12 +1,14 @@
 package moze_intel.projecte.rendering;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
@@ -35,12 +37,23 @@ public class LayerYue extends RenderLayer<AvatarRenderState, PlayerModel> {
 		poseStack.scale(3, 3, 3);
 		poseStack.translate(-0.5, yShift, -0.5);
 		RenderType renderType = PERenderType.yue(texture);
-		collector.submitCustomGeometry(poseStack, renderType, (pose, consumer) -> {
-			consumer.addVertex(pose, 0, 0, 0).setUv(0, 0).setColor(0, 255, 0, 255).setLight(light);
-			consumer.addVertex(pose, 0, 0, 1).setUv(0, 1).setColor(0, 255, 0, 255).setLight(light);
-			consumer.addVertex(pose, 1, 0, 1).setUv(1, 1).setColor(0, 255, 0, 255).setLight(light);
-			consumer.addVertex(pose, 1, 0, 0).setUv(1, 0).setColor(0, 255, 0, 255).setLight(light);
-		});
+		collector.submitCustomGeometry(poseStack, renderType, (pose, consumer) -> renderQuad(pose, consumer, light));
 		poseStack.popPose();
+	}
+
+	static void renderQuad(PoseStack.Pose pose, VertexConsumer consumer, int light) {
+		vertex(consumer, pose, 0, 0, 0, 0, light);
+		vertex(consumer, pose, 0, 1, 0, 1, light);
+		vertex(consumer, pose, 1, 1, 1, 1, light);
+		vertex(consumer, pose, 1, 0, 1, 0, light);
+	}
+
+	private static void vertex(VertexConsumer consumer, PoseStack.Pose pose, float x, float z, float u, float v, int light) {
+		consumer.addVertex(pose, x, 0, z)
+				.setUv(u, v)
+				.setColor(0, 255, 0, 255)
+				.setOverlay(OverlayTexture.NO_OVERLAY)
+				.setLight(light)
+				.setNormal(pose, 0, 1, 0);
 	}
 }

@@ -1,6 +1,7 @@
 package moze_intel.projecte.rendering;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import moze_intel.projecte.rendering.PERenderType;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -8,6 +9,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
@@ -39,19 +41,23 @@ public class EntitySpriteRenderer<ENTITY extends Entity> extends EntityRenderer<
 		poseStack.pushPose();
 		poseStack.scale(0.5F, 0.5F, 0.5F);
 		poseStack.mulPose(cameraState.orientation);
-		collector.submitCustomGeometry(poseStack, renderType, (pose, consumer) -> {
-			vertex(consumer, pose, 0, 0, 0, 1, state.lightCoords);
-			vertex(consumer, pose, 1, 0, 1, 1, state.lightCoords);
-			vertex(consumer, pose, 1, 1, 1, 0, state.lightCoords);
-			vertex(consumer, pose, 0, 1, 0, 0, state.lightCoords);
-		});
+		collector.submitCustomGeometry(poseStack, renderType, (pose, consumer) -> renderQuad(pose, consumer, state.lightCoords));
 		poseStack.popPose();
 	}
 
-	private static void vertex(com.mojang.blaze3d.vertex.VertexConsumer consumer, PoseStack.Pose pose, float x, float y, float u, float v, int light) {
+	static void renderQuad(PoseStack.Pose pose, VertexConsumer consumer, int light) {
+		vertex(consumer, pose, 0, 0, 0, 1, light);
+		vertex(consumer, pose, 1, 0, 1, 1, light);
+		vertex(consumer, pose, 1, 1, 1, 0, light);
+		vertex(consumer, pose, 0, 1, 0, 0, light);
+	}
+
+	private static void vertex(VertexConsumer consumer, PoseStack.Pose pose, float x, float y, float u, float v, int light) {
 		consumer.addVertex(pose, x - 0.5F, y, 0)
 				.setColor(255, 255, 255, 255)
 				.setUv(u, v)
-				.setLight(light);
+				.setOverlay(OverlayTexture.NO_OVERLAY)
+				.setLight(light)
+				.setNormal(pose, 0, 1, 0);
 	}
 }

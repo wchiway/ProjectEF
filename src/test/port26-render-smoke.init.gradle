@@ -1,0 +1,21 @@
+// CPU vertex-buffer regression; does not launch Minecraft or create a GPU device.
+// gradlew -I src/test/port26-render-smoke.init.gradle runPort26RenderSmoke --no-configuration-cache
+allprojects {
+    plugins.withId('java') {
+        def smokeClasses = layout.buildDirectory.dir('classes/port26RenderSmoke')
+        def smokeCompile = tasks.register('compilePort26RenderSmoke', JavaCompile) {
+            dependsOn tasks.named('classes')
+            source files('src/test/java/moze_intel/projecte/rendering/EntityVertexSmoke.java')
+            classpath = sourceSets.main.runtimeClasspath
+            destinationDirectory = smokeClasses
+            javaCompiler = javaToolchains.compilerFor(java.toolchain)
+            options.encoding = 'UTF-8'
+        }
+        tasks.register('runPort26RenderSmoke', JavaExec) {
+            dependsOn smokeCompile
+            classpath = files(smokeClasses, sourceSets.main.runtimeClasspath)
+            mainClass = 'moze_intel.projecte.rendering.EntityVertexSmoke'
+            javaLauncher = javaToolchains.launcherFor(java.toolchain)
+        }
+    }
+}
