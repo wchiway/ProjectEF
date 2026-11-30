@@ -5,21 +5,21 @@ import moze_intel.projecte.api.mapper.recipe.INSSFakeGroupManager;
 import moze_intel.projecte.api.mapper.recipe.IRecipeTypeMapper;
 import moze_intel.projecte.api.nss.NormalizedSimpleStack;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 
-public abstract class SpecialRecipeMapper<RECIPE extends CustomRecipe> implements IRecipeTypeMapper {
+public abstract class SpecialRecipeMapper implements IRecipeTypeMapper {
 
-	protected abstract Class<RECIPE> getRecipeClass();
+	protected abstract boolean isTargetRecipe(RecipeHolder<?> recipeHolder, RegistryAccess registryAccess);
 
-	protected abstract boolean handleRecipe(IMappingCollector<NormalizedSimpleStack, Long> mapper, RegistryAccess registryAccess, INSSFakeGroupManager fakeGroupManager);
+	protected abstract boolean handleSpecialRecipe(IMappingCollector<NormalizedSimpleStack, Long> mapper, RecipeHolder<?> recipeHolder, RegistryAccess registryAccess,
+			INSSFakeGroupManager fakeGroupManager);
 
 	@Override
 	public final boolean handleRecipe(IMappingCollector<NormalizedSimpleStack, Long> mapper, RecipeHolder<?> recipeHolder, RegistryAccess registryAccess,
 			INSSFakeGroupManager fakeGroupManager) {
-		if (getRecipeClass().isInstance(recipeHolder.value())) {
-			return handleRecipe(mapper, registryAccess, fakeGroupManager);
+		if (isTargetRecipe(recipeHolder, registryAccess)) {
+			return handleSpecialRecipe(mapper, recipeHolder, registryAccess, fakeGroupManager);
 		}
 		return false;
 	}

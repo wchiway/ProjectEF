@@ -20,26 +20,29 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.DecoratedPotRecipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.block.entity.PotDecorations;
 
 //@RecipeTypeMapper//TODO: Evaluate if we want to eventually move from the component processor to just premapping values for all pots
-public class DecoratedPotMapper extends SpecialRecipeMapper<DecoratedPotRecipe> {
+public class DecoratedPotMapper extends SpecialRecipeMapper {
 
 	private static final Identifier DECORATED_POT = BuiltInRegistries.ITEM.getKey(Items.DECORATED_POT);
 
 	@Override
-	protected Class<DecoratedPotRecipe> getRecipeClass() {
-		return DecoratedPotRecipe.class;
+	protected boolean isTargetRecipe(RecipeHolder<?> recipeHolder, RegistryAccess registryAccess) {
+		return recipeHolder.value() instanceof DecoratedPotRecipe;
 	}
 
 	@Override
-	protected boolean handleRecipe(IMappingCollector<NormalizedSimpleStack, Long> mapper, RegistryAccess registryAccess, INSSFakeGroupManager fakeGroupManager) {
-		Optional<Named<Item>> tag = BuiltInRegistries.ITEM.get(ItemTags.DECORATED_POT_INGREDIENTS);
+	protected boolean handleSpecialRecipe(IMappingCollector<NormalizedSimpleStack, Long> mapper, RecipeHolder<?> recipeHolder, RegistryAccess registryAccess,
+			INSSFakeGroupManager fakeGroupManager) {
+		Optional<Named<Item>> tag = registryAccess.lookupOrThrow(Registries.ITEM).get(ItemTags.DECORATED_POT_INGREDIENTS);
 		if (tag.isEmpty()) {
 			return false;
 		}

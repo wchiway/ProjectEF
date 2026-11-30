@@ -21,7 +21,7 @@ import org.jetbrains.annotations.Nullable;
 
 public record WorldTransmuteEntry(Either<ItemStack, FluidInfo> input, Either<ItemStack, FluidInfo> output, @Nullable Either<ItemStack, FluidInfo> altOutput) {
 
-	private static final Codec<Either<ItemStack, FluidInfo>> EITHER_CODEC = Codec.either(ItemStack.SINGLE_ITEM_CODEC, FluidInfo.BUCKET_CODEC);
+	private static final Codec<Either<ItemStack, FluidInfo>> EITHER_CODEC = Codec.either(ItemStack.CODEC, FluidInfo.BUCKET_CODEC);
 	public static final Codec<WorldTransmuteEntry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			EITHER_CODEC.fieldOf("input").forGetter(WorldTransmuteEntry::input),
 			EITHER_CODEC.fieldOf("output").forGetter(WorldTransmuteEntry::output),
@@ -37,7 +37,7 @@ public record WorldTransmuteEntry(Either<ItemStack, FluidInfo> input, Either<Ite
 	}
 
 	private String stripForSynthetic(Either<ItemStack, FluidInfo> either) {
-		return RecipeViewerHelper.stripForSynthetic(either.map(ItemStack::getItemHolder, FluidInfo::holder));
+		return RecipeViewerHelper.stripForSynthetic(either.map(ItemStack::typeHolder, FluidInfo::holder));
 	}
 
 	private static boolean equals(@Nullable Either<ItemStack, FluidInfo> a, @Nullable Either<ItemStack, FluidInfo> b) {
@@ -121,7 +121,7 @@ public record WorldTransmuteEntry(Either<ItemStack, FluidInfo> input, Either<Ite
 	private static ItemStack itemFromBlock(BlockState state) {
 		try {
 			//We don't have a world or position, but try pick block anyways
-			return state.getBlock().getCloneItemStack(null, null, state);
+			return state.getCloneItemStack(null, null, false);
 		} catch (Exception e) {
 			//It failed, probably because of the null world and pos
 			return new ItemStack(state.getBlock());

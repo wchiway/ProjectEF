@@ -38,7 +38,7 @@ public final class EMCManagerClient {
 		});
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
 			if (screen instanceof PauseScreen && client.player != null && supported()) {
-				Screens.getButtons(screen).add(Button.builder(Component.translatable("gui.projecte.emc_manager.title"), button -> open(screen))
+				Screens.getWidgets(screen).add(Button.builder(Component.translatable("gui.projecte.emc_manager.title"), button -> open(screen))
 						.bounds(width - 114, 6, 108, 20).build());
 			}
 		});
@@ -54,7 +54,7 @@ public final class EMCManagerClient {
 			return;
 		}
 		if (!supported()) {
-			client.player.displayClientMessage(Component.translatable("gui.projecte.emc_manager.unsupported"), false);
+			client.player.sendSystemMessage(Component.translatable("gui.projecte.emc_manager.unsupported"));
 			return;
 		}
 		client.setScreen(new EMCManagerScreen(parent));

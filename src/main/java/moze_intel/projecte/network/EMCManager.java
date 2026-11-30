@@ -11,6 +11,7 @@ import moze_intel.projecte.config.CustomEMCParser;
 import moze_intel.projecte.config.MappingConfig;
 import moze_intel.projecte.emc.EMCMappingHandler;
 import moze_intel.projecte.emc.FuelMapper;
+import moze_intel.projecte.emc.components.processor.ArmorTrimProcessor;
 import moze_intel.projecte.emc.mappers.CustomEMCMapper;
 import moze_intel.projecte.gameObjs.container.TransmutationContainer;
 import moze_intel.projecte.network.packets.to_client.EMCManagerResponsePKT;
@@ -137,6 +138,7 @@ public final class EMCManager {
 			AbstractNSSTag.clearCreatedTags();
 			EMCMappingHandler.map(server.getRecipeManager(), server.registryAccess(), server.getResourceManager(), true);
 		} catch (RuntimeException e) {
+			ArmorTrimProcessor.setTemplateCosts(previous.trimTemplateCosts());
 			EMCMappingHandler.updateEmcValues(previous.data());
 			FuelMapper.loadMap();
 			PECore.LOGGER.error("Failed to apply EMC manager changes", e);

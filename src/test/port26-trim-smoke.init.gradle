@@ -1,0 +1,28 @@
+// Isolated recipe/packet checks without changing built-in item component prototypes.
+// gradlew -I src/test/port26-trim-smoke.init.gradle runPort26TrimSmoke runPort26ComponentSmoke --no-configuration-cache
+allprojects {
+    plugins.withId('java') {
+        def smokeClasses = layout.buildDirectory.dir('classes/port26TrimSmoke')
+        def smokeCompile = tasks.register('compilePort26TrimSmoke', JavaCompile) {
+            dependsOn tasks.named('compileJava')
+            source files('src/test/java/moze_intel/projecte/emc/ArmorTrimSyncSmoke.java',
+                    'src/test/java/moze_intel/projecte/gameObjs/block_entities/ComponentStorageSmoke.java')
+            classpath = sourceSets.api.output + sourceSets.main.output + configurations.compileClasspath
+            destinationDirectory = smokeClasses
+            javaCompiler = javaToolchains.compilerFor(java.toolchain)
+            options.encoding = 'UTF-8'
+        }
+        tasks.register('runPort26ComponentSmoke', JavaExec) {
+            dependsOn smokeCompile
+            classpath = files(smokeClasses, sourceSets.api.output, sourceSets.main.output, configurations.runtimeClasspath)
+            mainClass = 'moze_intel.projecte.gameObjs.block_entities.ComponentStorageSmoke'
+            javaLauncher = javaToolchains.launcherFor(java.toolchain)
+        }
+        tasks.register('runPort26TrimSmoke', JavaExec) {
+            dependsOn smokeCompile
+            classpath = files(smokeClasses, sourceSets.api.output, sourceSets.main.output, configurations.runtimeClasspath)
+            mainClass = 'moze_intel.projecte.emc.ArmorTrimSyncSmoke'
+            javaLauncher = javaToolchains.launcherFor(java.toolchain)
+        }
+    }
+}

@@ -17,7 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
-import net.minecraft.world.level.storage.LevelData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import org.jetbrains.annotations.NotNull;
@@ -53,15 +53,14 @@ public class EntityLavaProjectile extends NoGravityThrowableProjectile {
 							if (PlayerHelper.hasEditPermission(player, level, pos)) {
 								WorldHelper.drainFluid(player, level, pos, state);
 								level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F,
-										2.6F + (level.random.nextFloat() - level.random.nextFloat()) * 0.8F);
+										2.6F + (level.getRandom().nextFloat() - level.getRandom().nextFloat()) * 0.8F);
 							}
 						}
 					}
 				}
 			}
-			if (getY() > level.getMaxBuildHeight()) {
-				LevelData worldInfo = level.getLevelData();
-				worldInfo.setRaining(false);
+			if (getY() > level.getMaxY()) {
+				((ServerLevel) level).getWeatherData().setRaining(false);
 				discard();
 			}
 		}
@@ -90,7 +89,7 @@ public class EntityLavaProjectile extends NoGravityThrowableProjectile {
 			if (!found.isEmpty()) {
 				if (ItemPE.consumeFuel(player, found, 32, true)) {
 					Entity ent = result.getEntity();
-					if (ent.hurt(level().damageSources().inFire(), 5)) {
+					if (ent.hurtOrSimulate(level().damageSources().inFire(), 5)) {
 						ent.igniteForSeconds(5);
 					}
 				} else {

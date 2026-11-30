@@ -13,6 +13,7 @@ import moze_intel.projecte.gameObjs.items.IFireProtector;
 import moze_intel.projecte.handlers.InternalAbilities;
 import moze_intel.projecte.utils.PlayerHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
@@ -56,7 +57,11 @@ public class TickEvents {
 	}
 
 	public static boolean shouldPlayerResistFire(Player player) {
-		for (ItemStack stack : player.getArmorSlots()) {
+		for (EquipmentSlot slot : EquipmentSlot.VALUES) {
+			if (slot.getType() != EquipmentSlot.Type.HUMANOID_ARMOR) {
+				continue;
+			}
+			ItemStack stack = player.getItemBySlot(slot);
 			if (!stack.isEmpty() && stack.getItem() instanceof IFireProtector protector && protector.canProtectAgainstFire(stack, player)) {
 				return true;
 			}

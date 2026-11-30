@@ -61,3 +61,6 @@ extendable method net/minecraft/world/entity/item/PrimedTnt explode ()V
 
 # Nova explosions retain vanilla damage/resistance and replace only block drop collection.
 extendable method net/minecraft/world/level/ServerExplosion interactWithBlocks (Ljava/util/List;)V
+
+# Register ProjectE's active/mode numeric selectors for the 26.1 item model system.
+accessible field net/minecraft/client/renderer/item/properties/numeric/RangeSelectItemModelProperties ID_MAPPER Lnet/minecraft/util/ExtraCodecs$LateBoundIdMapper;

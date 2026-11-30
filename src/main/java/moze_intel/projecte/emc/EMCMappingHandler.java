@@ -28,6 +28,7 @@ import moze_intel.projecte.emc.arithmetic.HiddenBigFractionArithmetic;
 import moze_intel.projecte.emc.collector.DumpToFileCollector;
 import moze_intel.projecte.emc.collector.LongToBigFractionCollector;
 import moze_intel.projecte.emc.components.DataComponentManager;
+import moze_intel.projecte.emc.components.processor.ArmorTrimProcessor;
 import moze_intel.projecte.emc.generator.BigFractionToLongGenerator;
 import moze_intel.projecte.emc.mappers.TagMapper;
 import moze_intel.projecte.emc.pregenerated.PregeneratedEMC;
@@ -131,6 +132,7 @@ public final class EMCMappingHandler {
 			}
 		}
 
+		ArmorTrimProcessor.refreshTemplateCosts(recipeManager);
 		fireEmcRemapEvent();
 		if (readPregeneratedValues.isEmpty()) {
 			CustomEMCParser.markRemapped();
@@ -197,6 +199,7 @@ public final class EMCMappingHandler {
 
 	public static void clearEmcMap() {
 		emc = null;
+		ArmorTrimProcessor.setTemplateCosts(java.util.Map.of());
 		DataComponentManager.updateCachedValues(null);
 	}
 
@@ -218,6 +221,6 @@ public final class EMCMappingHandler {
 	}
 
 	public static SyncEmcPKT createPacketData() {
-		return new SyncEmcPKT(emc == null ? Object2LongMaps.emptyMap() : Object2LongMaps.unmodifiable(emc));
+		return new SyncEmcPKT(emc == null ? Object2LongMaps.emptyMap() : Object2LongMaps.unmodifiable(emc), ArmorTrimProcessor.getTemplateCosts());
 	}
 }

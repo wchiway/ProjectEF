@@ -4,7 +4,9 @@
   "compatibilityLevel": "JAVA_25",
   "minVersion": "0.8",
   "client": [
-    "client.AbstractClientPlayerMixin"
+    "client.AbstractClientPlayerMixin",
+    "client.AvatarRenderStateMixin",
+    "client.AvatarRendererMixin"
   ],
   "mixins": [
     "compat.AvaritiaCompatsMixin",

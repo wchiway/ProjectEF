@@ -1,21 +1,19 @@
 package moze_intel.projecte.rendering;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.PoseStack.Pose;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import moze_intel.projecte.rendering.PERenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
-import org.jetbrains.annotations.NotNull;
 
-/**
- * Based on {@link net.minecraft.client.renderer.entity.DragonFireballRenderer}
- */
-public class EntitySpriteRenderer<ENTITY extends Entity> extends EntityRenderer<ENTITY> {
+/** Based on the vanilla DragonFireballRenderer. */
+public class EntitySpriteRenderer<ENTITY extends Entity> extends EntityRenderer<ENTITY, EntityRenderState> {
 
 	private final Identifier texture;
 	private final RenderType renderType;
@@ -23,36 +21,37 @@ public class EntitySpriteRenderer<ENTITY extends Entity> extends EntityRenderer<
 	public EntitySpriteRenderer(EntityRendererProvider.Context context, Identifier texture) {
 		super(context);
 		this.texture = texture;
-		this.renderType = PERenderType.SPRITE_RENDERER.apply(this.texture);
+		this.renderType = PERenderType.sprite(texture);
 	}
 
 	@Override
-	protected int getBlockLightLevel(@NotNull ENTITY entity, @NotNull BlockPos pos) {
+	protected int getBlockLightLevel(ENTITY entity, BlockPos pos) {
 		return 15;
 	}
 
-	@NotNull
 	@Override
-	public Identifier getTextureLocation(@NotNull ENTITY entity) {
-		return texture;
+	public EntityRenderState createRenderState() {
+		return new EntityRenderState();
 	}
 
 	@Override
-	public void render(@NotNull ENTITY entity, float entityYaw, float partialTick, @NotNull PoseStack matrix, @NotNull MultiBufferSource renderer, int light) {
-		matrix.pushPose();
-		matrix.scale(0.5F, 0.5F, 0.5F);
-		matrix.mulPose(entityRenderDispatcher.cameraOrientation());
-		VertexConsumer builder = renderer.getBuffer(renderType);
-		Pose pose = matrix.last();
-		vertex(builder, pose, 0, 0, 0, 1);
-		vertex(builder, pose, 1, 0, 1, 1);
-		vertex(builder, pose, 1, 1, 1, 0);
-		vertex(builder, pose, 0, 1, 0, 0);
-		matrix.popPose();
+	public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState cameraState) {
+		poseStack.pushPose();
+		poseStack.scale(0.5F, 0.5F, 0.5F);
+		poseStack.mulPose(cameraState.orientation);
+		collector.submitCustomGeometry(poseStack, renderType, (pose, consumer) -> {
+			vertex(consumer, pose, 0, 0, 0, 1, state.lightCoords);
+			vertex(consumer, pose, 1, 0, 1, 1, state.lightCoords);
+			vertex(consumer, pose, 1, 1, 1, 0, state.lightCoords);
+			vertex(consumer, pose, 0, 1, 0, 0, state.lightCoords);
+		});
+		poseStack.popPose();
 	}
 
-	private static void vertex(VertexConsumer consumer, PoseStack.Pose pose, float x, int y, int u, int v) {
+	private static void vertex(com.mojang.blaze3d.vertex.VertexConsumer consumer, PoseStack.Pose pose, float x, float y, float u, float v, int light) {
 		consumer.addVertex(pose, x - 0.5F, y, 0)
-				.setUv(u, v);
+				.setColor(255, 255, 255, 255)
+				.setUv(u, v)
+				.setLight(light);
 	}
 }

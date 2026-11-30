@@ -13,15 +13,19 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackLinkedSet;
+import net.minecraft.world.item.ItemStackTemplate;
 import org.jetbrains.annotations.ApiStatus.Internal;
 
 public record GemData(boolean isWhitelist, Set<ItemStack> whitelist, List<ItemStack> consumed) {
 
 	public static final GemData EMPTY = new GemData(false, Collections.emptySet(), Collections.emptyList());
 
+	private static final Codec<ItemStack> SINGLE_ITEM_CODEC = ItemStackTemplate.CODEC.xmap(
+			template -> template.withCount(1).create(), stack -> ItemStackTemplate.fromNonEmptyStack(stack).withCount(1));
+
 	public static final Codec<GemData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Codec.BOOL.fieldOf("isWhitelist").forGetter(GemData::isWhitelist),
-			ItemStack.SINGLE_ITEM_CODEC.sizeLimitedListOf(9).promotePartial(error -> PECore.LOGGER.error("Failed to load gem whitelist: {}", error)).<Set<ItemStack>>xmap(list -> {
+			SINGLE_ITEM_CODEC.sizeLimitedListOf(9).promotePartial(error -> PECore.LOGGER.error("Failed to load gem whitelist: {}", error)).<Set<ItemStack>>xmap(list -> {
 				if (list.isEmpty()) {
 					return Collections.emptySet();
 				}
@@ -46,7 +50,7 @@ public record GemData(boolean isWhitelist, Set<ItemStack> whitelist, List<ItemSt
 							return set;
 						})
 			), GemData::whitelist,
-			ItemStack.LIST_STREAM_CODEC, GemData::consumed,
+			ItemStack.OPTIONAL_LIST_STREAM_CODEC, GemData::consumed,
 			GemData::new
 	);
 

@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
-import net.minecraft.world.level.storage.LevelData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import org.jetbrains.annotations.NotNull;
@@ -58,13 +58,12 @@ public class EntityWaterProjectile extends NoGravityThrowableProjectile {
 							//Otherwise if it is lava logged, "void" the lava as we can't place a block in that spot
 							WorldHelper.drainFluid(player, level, pos, state);
 						}
-						playSound(SoundEvents.GENERIC_BURN, 0.5F, 2.6F + (level.random.nextFloat() - level.random.nextFloat()) * 0.8F);
+						playSound(SoundEvents.GENERIC_BURN, 0.5F, 2.6F + (level.getRandom().nextFloat() - level.getRandom().nextFloat()) * 0.8F);
 					}
 				}
 			}
-			if (getY() > level.getMaxBuildHeight()) {
-				LevelData worldInfo = level.getLevelData();
-				worldInfo.setRaining(true);
+			if (getY() > level.getMaxY()) {
+				((ServerLevel) level).getWeatherData().setRaining(true);
 				discard();
 			}
 		}

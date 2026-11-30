@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
  * Fabric has no {@code TntBlock.onCaughtFire} hook (NeoForge routes every ignition path through
  * it, which the NeoForge version of {@link ProjectETNT} relies on). In vanilla, fire spread that
  * reaches a TNT block is hard-coded in {@link FireBlock#checkBurnOut} to call the static
- * {@link TntBlock#explode}, which spawns a plain vanilla {@code PrimedTnt} instead of the custom
+ * {@link TntBlock#prime}, which spawns a plain vanilla {@code PrimedTnt} instead of the custom
  * ProjectEF TNT entity. This mixin redirects that call so {@link ProjectETNT} blocks spawn their
  * custom entity.
  */
@@ -27,7 +27,7 @@ public abstract class FireBlockMixin {
 
 	/**
 	 * Remembers the block {@link FireBlock#checkBurnOut} is about to burn, because by the time the
-	 * redirected {@link TntBlock#explode} call below runs, the block has already been replaced by
+	 * redirected {@link TntBlock#prime} call below runs, the block has already been replaced by
 	 * fire or removed, so the original block can no longer be read from the level.
 	 */
 	@Unique
@@ -44,14 +44,14 @@ public abstract class FireBlockMixin {
 	}
 
 	@Redirect(method = "checkBurnOut", at = @At(value = "INVOKE",
-			target = "Lnet/minecraft/world/level/block/TntBlock;explode(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V"))
-	private static void projecte$igniteTnt(Level level, BlockPos pos) {
+			target = "Lnet/minecraft/world/level/block/TntBlock;prime(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Z"))
+	private static boolean projecte$igniteTnt(Level level, BlockPos pos) {
 		Map<BlockPos, ProjectETNT> burning = BURNING_PROJECTE_TNT.get(level);
 		ProjectETNT tnt = burning == null ? null : burning.remove(pos);
 		if (tnt != null) {
 			tnt.createAndAddEntity(level, pos, null);
-		} else {
-			TntBlock.explode(level, pos);
+			return true;
 		}
+		return TntBlock.prime(level, pos);
 	}
 }

@@ -1,11 +1,10 @@
 package moze_intel.projecte.gameObjs.gui;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import org.jetbrains.annotations.NotNull;
 
 public abstract class PEContainerScreen<T extends AbstractContainerMenu> extends AbstractContainerScreen<T> {
 
@@ -15,10 +14,17 @@ public abstract class PEContainerScreen<T extends AbstractContainerMenu> extends
 		super(container, invPlayer, title);
 	}
 
+	public PEContainerScreen(T container, Inventory invPlayer, Component title, int imageWidth, int imageHeight) {
+		super(container, invPlayer, title, imageWidth, imageHeight);
+	}
+
 	@Override
-	public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
-		super.render(graphics, mouseX, mouseY, partialTicks);
-		this.renderTooltip(graphics, mouseX, mouseY);
+	public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+		extractBackgroundTexture(graphics, mouseX, mouseY, partialTick);
+		super.extractContents(graphics, mouseX, mouseY, partialTick);
+	}
+
+	protected void extractBackgroundTexture(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 	}
 
 	@Override
@@ -31,9 +37,6 @@ public abstract class PEContainerScreen<T extends AbstractContainerMenu> extends
 		}
 	}
 
-	//Note: Technically this really should be init(@NotNull Minecraft minecraft, int width, int height)
-	// but given we don't actually have any data that would use the resize params we can get away with
-	// just resetting the switchingToJEI here
 	@Override
 	public void init() {
 		//Mark that we are not switching to JEI if we start being initialized again

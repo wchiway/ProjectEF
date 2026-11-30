@@ -18,7 +18,6 @@ import moze_intel.projecte.gameObjs.gui.GUITransmutation;
 import moze_intel.projecte.gameObjs.registries.PEBlockEntityTypes;
 import moze_intel.projecte.gameObjs.registries.PEBlocks;
 import moze_intel.projecte.gameObjs.registries.PEContainerTypes;
-import moze_intel.projecte.gameObjs.registries.PEDataComponentTypes;
 import moze_intel.projecte.gameObjs.registries.PEEntityTypes;
 import moze_intel.projecte.gameObjs.registries.PEItems;
 import moze_intel.projecte.events.ToolTipEvent;
@@ -39,19 +38,16 @@ import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
-import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.renderer.entity.TippableArrowRenderer;
 import net.minecraft.client.renderer.entity.TntRenderer;
-import net.minecraft.client.renderer.entity.player.PlayerRenderer;
-import net.minecraft.client.renderer.item.ClampedItemPropertyFunction;
-import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.phys.HitResult;
 
 public class PECoreClient implements ClientModInitializer {
@@ -123,15 +119,7 @@ public class PECoreClient implements ClientModInitializer {
 	}
 
 	private void registerItemProperties() {
-		//Property Overrides
-		addPropertyOverrides(ACTIVE_OVERRIDE, (stack, level, entity, seed) -> stack.getOrDefault(PEDataComponentTypes.ACTIVE.get(), false) ? 1F : 0F,
-				PEItems.GEM_OF_ETERNAL_DENSITY, PEItems.VOID_RING, PEItems.ARCANA_RING, PEItems.ARCHANGEL_SMITE, PEItems.BLACK_HOLE_BAND, PEItems.BODY_STONE,
-				PEItems.HARVEST_GODDESS_BAND, PEItems.IGNITION_RING, PEItems.LIFE_STONE, PEItems.MIND_STONE, PEItems.SOUL_STONE, PEItems.WATCH_OF_FLOWING_TIME,
-				PEItems.ZERO_RING);
-		addPropertyOverrides(MODE_OVERRIDE, (stack, level, entity, seed) ->
-				stack.getOrDefault(PEDataComponentTypes.ARCANA_MODE.get(), PEItems.ARCANA_RING.asItem().getDefaultMode()).ordinal(), PEItems.ARCANA_RING);
-		addPropertyOverrides(MODE_OVERRIDE, (stack, level, entity, seed) ->
-				stack.getOrDefault(PEDataComponentTypes.SWRG_MODE.get(), PEItems.ARCANA_RING.asItem().getDefaultMode()).ordinal(), PEItems.SWIFTWOLF_RENDING_GALE);
+		PEItemModelProperties.register();
 	}
 
 	private void registerKeybindings() {
@@ -140,8 +128,9 @@ public class PECoreClient implements ClientModInitializer {
 
 	private void registerOverlays() {
 		TransmutationRenderingOverlay overlay = new TransmutationRenderingOverlay();
-		WorldRenderEvents.BLOCK_OUTLINE.register(overlay::onBlockOutline);
-		HudRenderCallback.EVENT.register(overlay::onHudRender);
+		LevelRenderEvents.AFTER_BLOCK_OUTLINE_EXTRACTION.register(overlay::extractBlockOutline);
+		LevelRenderEvents.BEFORE_BLOCK_OUTLINE.register(overlay::submitBlockOutline);
+		HudElementRegistry.addLast(PECore.rl("transmutation_preview"), overlay::onHudRender);
 	}
 
 	private void registerRenderers() {
@@ -164,17 +153,10 @@ public class PECoreClient implements ClientModInitializer {
 	}
 
 	private void addLayers() {
-		LivingEntityFeatureRendererRegistrationCallback.EVENT.register((entityType, renderer, registrationHelper, context) -> {
-			if (renderer instanceof PlayerRenderer playerRenderer) {
+		LivingEntityRenderLayerRegistrationCallback.EVENT.register((entityType, renderer, registrationHelper, context) -> {
+			if (renderer instanceof AvatarRenderer<?> playerRenderer) {
 				registrationHelper.register(new LayerYue(playerRenderer));
 			}
 		});
-	}
-
-	@SuppressWarnings("deprecation")
-	private static void addPropertyOverrides(Identifier override, ClampedItemPropertyFunction propertyGetter, ItemLike... itemProviders) {
-		for (ItemLike itemProvider : itemProviders) {
-			ItemProperties.register(itemProvider.asItem(), override, propertyGetter);
-		}
 	}
 }

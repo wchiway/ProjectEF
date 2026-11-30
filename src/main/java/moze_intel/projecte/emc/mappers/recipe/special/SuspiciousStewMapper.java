@@ -1,10 +1,9 @@
 package moze_intel.projecte.emc.mappers.recipe.special;
 
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Optional;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Objects;
 import moze_intel.projecte.PECore;
 import moze_intel.projecte.api.mapper.collector.IMappingCollector;
 import moze_intel.projecte.api.mapper.recipe.INSSFakeGroupManager;
@@ -12,78 +11,92 @@ import moze_intel.projecte.api.mapper.recipe.RecipeTypeMapper;
 import moze_intel.projecte.api.nss.NSSItem;
 import moze_intel.projecte.api.nss.NormalizedSimpleStack;
 import moze_intel.projecte.config.PEConfigTranslations;
+import moze_intel.projecte.emc.mappers.recipe.RecipeMappingHelper;
 import moze_intel.projecte.utils.EMCHelper;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderSet.Named;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.SuspiciousStewEffects;
-import net.minecraft.world.item.crafting.SuspiciousStewRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.level.block.SuspiciousEffectHolder;
-import org.jetbrains.annotations.Nullable;
 
 @RecipeTypeMapper
-public class SuspiciousStewMapper extends SpecialRecipeMapper<SuspiciousStewRecipe> {
-
-	private static final Identifier SUSPICIOUS_STEW = BuiltInRegistries.ITEM.getKey(Items.SUSPICIOUS_STEW);
+public class SuspiciousStewMapper extends SpecialRecipeMapper {
 
 	@Override
-	protected Class<SuspiciousStewRecipe> getRecipeClass() {
-		return SuspiciousStewRecipe.class;
+	protected boolean isTargetRecipe(RecipeHolder<?> recipeHolder, RegistryAccess registryAccess) {
+		if (!(recipeHolder.value() instanceof ShapelessRecipe recipe)) {
+			return false;
+		}
+		ItemStack result = RecipeMappingHelper.getFixedResult(recipe);
+		if (result.getItem() != Items.SUSPICIOUS_STEW || result.getCount() != 1) {
+			return false;
+		}
+		Holder<Item> flower = getFlower(recipe);
+		if (flower == null) {
+			return false;
+		}
+		SuspiciousEffectHolder effectHolder = SuspiciousEffectHolder.tryGet(flower.value());
+		SuspiciousStewEffects expectedEffects = effectHolder == null ? null : effectHolder.getSuspiciousEffects();
+		return Objects.equals(result.get(DataComponents.SUSPICIOUS_STEW_EFFECTS), expectedEffects);
+	}
+
+	private static Holder<Item> getFlower(ShapelessRecipe recipe) {
+		List<Ingredient> remainingIngredients = new ArrayList<>(recipe.placementInfo().ingredients());
+		if (remainingIngredients.size() != 4 || !removeExactItem(remainingIngredients, Items.BOWL)
+				|| !removeExactItem(remainingIngredients, Items.BROWN_MUSHROOM) || !removeExactItem(remainingIngredients, Items.RED_MUSHROOM)
+				|| remainingIngredients.size() != 1) {
+			return null;
+		}
+		List<Holder<Item>> flowerItems = remainingIngredients.getFirst().items().toList();
+		if (flowerItems.size() != 1 || !flowerItems.getFirst().is(ItemTags.SMALL_FLOWERS)) {
+			return null;
+		}
+		return flowerItems.getFirst();
+	}
+
+	private static boolean removeExactItem(List<Ingredient> ingredients, Item item) {
+		for (Iterator<Ingredient> iterator = ingredients.iterator(); iterator.hasNext(); ) {
+			List<Holder<Item>> items = iterator.next().items().toList();
+			if (items.size() == 1 && items.getFirst().value() == item) {
+				iterator.remove();
+				return true;
+			}
+		}
+		return false;
 	}
 
 	@Override
-	protected boolean handleRecipe(IMappingCollector<NormalizedSimpleStack, Long> mapper, RegistryAccess registryAccess, INSSFakeGroupManager fakeGroupManager) {
-		Optional<Named<Item>> tag = BuiltInRegistries.ITEM.getTag(ItemTags.SMALL_FLOWERS);
-		if (tag.isPresent()) {
-			Named<Item> flowersTag = tag.get();
-			NSSItem nssBowl = NSSItem.createItem(Items.BOWL);
-			NSSItem nssRedMushroom = NSSItem.createItem(Items.RED_MUSHROOM);
-			NSSItem nssBrownMushroom = NSSItem.createItem(Items.BROWN_MUSHROOM);
-			Map<@Nullable SuspiciousStewEffects, Object2IntMap<NormalizedSimpleStack>> knownEffects = new HashMap<>(flowersTag.size());
-			for (Holder<Item> flower : flowersTag) {
-				SuspiciousEffectHolder effectHolder = SuspiciousEffectHolder.tryGet(flower.value());
-				knownEffects.computeIfAbsent(effectHolder == null ? null : effectHolder.getSuspiciousEffects(), k -> new Object2IntOpenHashMap<>())
-						.put(NSSItem.createItem(flower), 1);
-			}
-			for (Map.Entry<@Nullable SuspiciousStewEffects, Object2IntMap<NormalizedSimpleStack>> entry : knownEffects.entrySet()) {
-				Object2IntMap<NormalizedSimpleStack> flowers = entry.getValue();
-				NSSItem nssStew = createStew(entry.getKey());
-				NormalizedSimpleStack nssFlower;
-				if (flowers.size() == 1) {
-					nssFlower = flowers.keySet().iterator().next();
-				} else {
-					//Create a recipe using dummy ingredients for any stew recipes that share an effect
-					// Note: We use a fake group in case any recipes just happen to use only these flowers in them
-					nssFlower = fakeGroupManager.getOrCreateFakeGroupDirect(flowers, true).dummy();
-				}
-				mapper.addConversion(1, nssStew, EMCHelper.intMapOf(
-						nssBowl, 1,
-						nssRedMushroom, 1,
-						nssBrownMushroom, 1,
-						nssFlower, 1
-				));
-			}
-			PECore.debugLog("{} Statistics:", getName());
-			PECore.debugLog("Found {} Suspicious Stew Recipes", knownEffects.size());
+	protected boolean handleSpecialRecipe(IMappingCollector<NormalizedSimpleStack, Long> mapper, RecipeHolder<?> recipeHolder,
+			RegistryAccess registryAccess, INSSFakeGroupManager fakeGroupManager) {
+		if (!(recipeHolder.value() instanceof ShapelessRecipe recipe)) {
+			return false;
 		}
+		ItemStack result = RecipeMappingHelper.getFixedResult(recipe);
+		Holder<Item> flower = getFlower(recipe);
+		if (result.getItem() != Items.SUSPICIOUS_STEW || result.getCount() != 1 || flower == null) {
+			return false;
+		}
+		SuspiciousEffectHolder effectHolder = SuspiciousEffectHolder.tryGet(flower.value());
+		SuspiciousStewEffects effects = effectHolder == null ? null : effectHolder.getSuspiciousEffects();
+		if (!Objects.equals(result.get(DataComponents.SUSPICIOUS_STEW_EFFECTS), effects)) {
+			return false;
+		}
+		mapper.addConversion(1, NSSItem.createItem(result), EMCHelper.intMapOf(
+				NSSItem.createItem(Items.BOWL), 1,
+				NSSItem.createItem(Items.RED_MUSHROOM), 1,
+				NSSItem.createItem(Items.BROWN_MUSHROOM), 1,
+				NSSItem.createItem(flower), 1
+		));
+		PECore.debugLog("{} Statistics:", getName());
+		PECore.debugLog("Mapped suspicious stew recipe {}", recipeHolder.id());
 		return true;
-	}
-
-	private NSSItem createStew(@Nullable SuspiciousStewEffects effects) {
-		if (effects == null) {
-			return NSSItem.createItem(SUSPICIOUS_STEW);
-		}
-		return NSSItem.createItem(SUSPICIOUS_STEW, DataComponentPatch.builder()
-				.set(DataComponents.SUSPICIOUS_STEW_EFFECTS, effects)
-				.build()
-		);
 	}
 
 	@Override

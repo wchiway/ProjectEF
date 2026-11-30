@@ -3,12 +3,12 @@ package moze_intel.projecte.integration.recipe_viewer.jei;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.stream.StreamSupport;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.registration.IIngredientAliasRegistration;
 import moze_intel.projecte.PECore;
 import moze_intel.projecte.integration.recipe_viewer.alias.RVAliasHelper;
 import moze_intel.projecte.utils.text.IHasTranslationKey;
-import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
@@ -33,9 +33,7 @@ public class JEIAliasHelper implements RVAliasHelper<ItemStack> {
 
 	@Override
 	public List<ItemStack> tagContents(TagKey<Item> tag) {
-		return BuiltInRegistries.ITEM.getTag(tag)
-				.stream()
-				.flatMap(HolderSet::stream)
+		return StreamSupport.stream(BuiltInRegistries.ITEM.getTagOrEmpty(tag).spliterator(), false)
 				.map(ItemStack::new)
 				.toList();
 	}

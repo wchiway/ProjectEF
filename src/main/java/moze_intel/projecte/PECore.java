@@ -56,7 +56,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.fabricmc.fabric.api.registry.FlammableBlockRegistry;
-import net.fabricmc.fabric.api.registry.FuelRegistry;
+import net.fabricmc.fabric.api.registry.FuelValueEvents;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
@@ -266,7 +266,7 @@ public class PECore implements ModInitializer {
 					if (state.getBlock() instanceof ProjectETNT petnt) {
 						petnt.createAndAddEntity(level, pos, null);
 					} else {
-						TntBlock.explode(level, pos);
+						TntBlock.prime(level, pos);
 					}
 					level.removeBlock(pos, false);
 				} else {
@@ -304,13 +304,14 @@ public class PECore implements ModInitializer {
 		int alchemicalCoal = 1_600 * 4;
 		int mobiusFuel = alchemicalCoal * 4;
 		int aeternalisFuel = mobiusFuel * 4;
-		FuelRegistry fuels = FuelRegistry.INSTANCE;
-		fuels.add(PEItems.ALCHEMICAL_COAL.get(), alchemicalCoal);
-		fuels.add(PEBlocks.ALCHEMICAL_COAL.asItem(), alchemicalCoal * 9);
-		fuels.add(PEItems.MOBIUS_FUEL.get(), mobiusFuel);
-		fuels.add(PEBlocks.MOBIUS_FUEL.asItem(), mobiusFuel * 9);
-		fuels.add(PEItems.AETERNALIS_FUEL.get(), aeternalisFuel);
-		fuels.add(PEBlocks.AETERNALIS_FUEL.asItem(), aeternalisFuel * 9);
+		FuelValueEvents.BUILD.register((fuels, context) -> {
+			fuels.add(PEItems.ALCHEMICAL_COAL.get(), alchemicalCoal);
+			fuels.add(PEBlocks.ALCHEMICAL_COAL.asItem(), alchemicalCoal * 9);
+			fuels.add(PEItems.MOBIUS_FUEL.get(), mobiusFuel);
+			fuels.add(PEBlocks.MOBIUS_FUEL.asItem(), mobiusFuel * 9);
+			fuels.add(PEItems.AETERNALIS_FUEL.get(), aeternalisFuel);
+			fuels.add(PEBlocks.AETERNALIS_FUEL.asItem(), aeternalisFuel * 9);
+		});
 	}
 
 	private static boolean canDispenseIgnite(ItemStack stack) {
@@ -328,7 +329,7 @@ public class PECore implements ModInitializer {
 
 	private void dataPackSync(ServerPlayer player, boolean joined) {
 		if (emcUpdateResourceManager != null) {
-			MinecraftServer server = player.getServer();
+			MinecraftServer server = ((net.minecraft.server.level.ServerLevel) player.level()).getServer();
 			if (server != null) {
 				long start = System.currentTimeMillis();
 				//Clear the cached created tags

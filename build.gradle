@@ -194,6 +194,9 @@ dependencies {
 
     compileOnly("me.shedaniel:RoughlyEnoughItems-api-fabric:${rei_version}")
     compileOnly("me.shedaniel:RoughlyEnoughItems-default-plugin-fabric:${rei_version}")
+    // REI publishes these API signature dependencies as runtime-only in its POM.
+    compileOnly("dev.architectury:architectury-fabric:${rei_architectury_version}") { transitive = false }
+    compileOnly("me.shedaniel.cloth:basic-math:${rei_basic_math_version}") { transitive = false }
     if (recipe_viewer == 'rei') {
         localRuntime("me.shedaniel:RoughlyEnoughItems-fabric:${rei_version}")
     }

@@ -15,7 +15,7 @@ import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.IRecipeManager;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import moze_intel.projecte.PECore;
 import moze_intel.projecte.gameObjs.registries.PEItems;
@@ -31,7 +31,7 @@ import org.jetbrains.annotations.NotNull;
 
 public class WorldTransmuteRecipeCategory implements IRecipeCategory<WorldTransmuteEntry> {
 
-	public static final RecipeType<WorldTransmuteEntry> RECIPE_TYPE = new RecipeType<>(PECore.rl("world_transmutation"), WorldTransmuteEntry.class);
+	public static final IRecipeType<WorldTransmuteEntry> RECIPE_TYPE = IRecipeType.create(PECore.rl("world_transmutation"), WorldTransmuteEntry.class);
 	private final IDrawable icon;
 
 	public WorldTransmuteRecipeCategory(IGuiHelper guiHelper) {
@@ -40,7 +40,7 @@ public class WorldTransmuteRecipeCategory implements IRecipeCategory<WorldTransm
 
 	@NotNull
 	@Override
-	public RecipeType<WorldTransmuteEntry> getRecipeType() {
+	public IRecipeType<WorldTransmuteEntry> getRecipeType() {
 		return RECIPE_TYPE;
 	}
 
@@ -51,7 +51,7 @@ public class WorldTransmuteRecipeCategory implements IRecipeCategory<WorldTransm
 	}
 
 	@Override
-	public Identifier getRegistryName(WorldTransmuteEntry recipe) {
+	public Identifier getIdentifier(WorldTransmuteEntry recipe) {
 		return recipe.syntheticId();
 	}
 

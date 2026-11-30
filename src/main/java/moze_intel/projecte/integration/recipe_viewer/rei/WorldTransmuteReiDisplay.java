@@ -4,12 +4,14 @@ import com.mojang.datafixers.util.Either;
 import java.util.List;
 import java.util.Optional;
 import me.shedaniel.rei.api.common.category.CategoryIdentifier;
+import me.shedaniel.rei.api.common.display.DisplaySerializer;
 import me.shedaniel.rei.api.common.display.basic.BasicDisplay;
 import me.shedaniel.rei.api.common.entry.EntryIngredient;
 import me.shedaniel.rei.api.common.util.EntryIngredients;
 import moze_intel.projecte.PECore;
 import moze_intel.projecte.integration.recipe_viewer.FluidInfo;
 import moze_intel.projecte.integration.recipe_viewer.WorldTransmuteEntry;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -20,6 +22,12 @@ import net.minecraft.world.item.ItemStack;
 public class WorldTransmuteReiDisplay extends BasicDisplay {
 
 	public static final CategoryIdentifier<WorldTransmuteReiDisplay> CATEGORY = CategoryIdentifier.of(PECore.rl("world_transmutation"));
+	public static final DisplaySerializer<WorldTransmuteReiDisplay> SERIALIZER = DisplaySerializer.of(
+			WorldTransmuteEntry.CODEC.fieldOf("recipe").xmap(WorldTransmuteReiDisplay::new, display -> display.recipe),
+			ByteBufCodecs.fromCodecWithRegistries(WorldTransmuteEntry.CODEC).map(WorldTransmuteReiDisplay::new, display -> display.recipe)
+	);
+
+	private final WorldTransmuteEntry recipe;
 
 	public WorldTransmuteReiDisplay(WorldTransmuteEntry recipe) {
 		super(
@@ -27,6 +35,7 @@ public class WorldTransmuteReiDisplay extends BasicDisplay {
 				buildOutputs(recipe),
 				Optional.of(recipe.syntheticId())
 		);
+		this.recipe = recipe;
 	}
 
 	private static List<EntryIngredient> buildOutputs(WorldTransmuteEntry recipe) {
@@ -43,5 +52,10 @@ public class WorldTransmuteReiDisplay extends BasicDisplay {
 	@Override
 	public CategoryIdentifier<?> getCategoryIdentifier() {
 		return CATEGORY;
+	}
+
+	@Override
+	public DisplaySerializer<WorldTransmuteReiDisplay> getSerializer() {
+		return SERIALIZER;
 	}
 }

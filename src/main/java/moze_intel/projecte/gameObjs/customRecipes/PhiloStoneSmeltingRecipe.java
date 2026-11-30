@@ -9,7 +9,6 @@ import java.util.Set;
 import moze_intel.projecte.PECore;
 import moze_intel.projecte.gameObjs.registries.PEItems;
 import moze_intel.projecte.gameObjs.registries.PERecipeSerializers;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
@@ -18,7 +17,6 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeSerializer;
-import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.minecraft.world.level.Level;
@@ -27,7 +25,7 @@ import org.jetbrains.annotations.NotNull;
 public class PhiloStoneSmeltingRecipe extends CustomRecipe {
 
 	public PhiloStoneSmeltingRecipe(CraftingBookCategory category) {
-		super(category);
+		super();
 	}
 
 	@Override
@@ -38,7 +36,7 @@ public class PhiloStoneSmeltingRecipe extends CustomRecipe {
 
 	@NotNull
 	@Override
-	public ItemStack assemble(@NotNull CraftingInput inv, @NotNull HolderLookup.Provider registryAccess) {
+	public ItemStack assemble(@NotNull CraftingInput inv) {
 		MinecraftServer server = PECore.getServer();
 		if (server == null) {
 			return ItemStack.EMPTY;
@@ -49,8 +47,30 @@ public class PhiloStoneSmeltingRecipe extends CustomRecipe {
 		}
 		//If we have at least one matching recipe, return the output
 		//Note: It is multiplied by seven as we have seven inputs
-		ItemStack output = matchingRecipes.stream().findFirst().get().value().getResultItem(registryAccess);
-		return output.copyWithCount(output.getCount() * 7);
+		SmeltingRecipe recipe = matchingRecipes.iterator().next().value();
+		for (ItemStack stack : inv.items()) {
+			if (!stack.isEmpty() && !stack.is(PEItems.PHILOSOPHERS_STONE.get()) && !stack.is(ItemTags.COALS)
+					&& recipe.matches(new SingleRecipeInput(stack), server.overworld())) {
+				ItemStack output = recipe.assemble(new SingleRecipeInput(stack));
+				return output.copyWithCount(output.getCount() * 7);
+			}
+		}
+		return ItemStack.EMPTY;
+	}
+
+	@SuppressWarnings("unchecked")
+	private Set<RecipeHolder<SmeltingRecipe>> findMatchingSmeltingRecipes(SingleRecipeInput input, Level level) {
+		MinecraftServer server = PECore.getServer();
+		if (server == null) {
+			return Collections.emptySet();
+		}
+		Set<RecipeHolder<SmeltingRecipe>> matching = new HashSet<>();
+		for (RecipeHolder<?> holder : server.getRecipeManager().getRecipes()) {
+			if (holder.value() instanceof SmeltingRecipe recipe && recipe.matches(input, level)) {
+				matching.add((RecipeHolder<SmeltingRecipe>) (RecipeHolder<?>) holder);
+			}
+		}
+		return matching;
 	}
 
 	private Set<RecipeHolder<SmeltingRecipe>> getMatchingRecipes(CraftingInput inv, @NotNull Level level) {
@@ -88,7 +108,7 @@ public class PhiloStoneSmeltingRecipe extends CustomRecipe {
 								if (matchingRecipes.isEmpty()) {
 									//If there are no matching recipes yet see if there are any recipes that match the current stack and add them if they are,
 									// if we didn't end up adding any elements that means there are no matching recipes so fail
-									if (!matchingRecipes.addAll(level.getRecipeManager().getRecipesFor(RecipeType.SMELTING, furnaceInput, level))) {
+									if (!matchingRecipes.addAll(findMatchingSmeltingRecipes(furnaceInput, level))) {
 										return Collections.emptySet();
 									}
 								} else {
@@ -118,14 +138,9 @@ public class PhiloStoneSmeltingRecipe extends CustomRecipe {
 		return Collections.emptySet();
 	}
 
-	@Override
-	public boolean canCraftInDimensions(int width, int height) {
-		return width * height >= 9;
-	}
-
 	@NotNull
 	@Override
-	public RecipeSerializer<?> getSerializer() {
+	public RecipeSerializer<PhiloStoneSmeltingRecipe> getSerializer() {
 		return PERecipeSerializers.PHILO_STONE_SMELTING.get();
 	}
 }

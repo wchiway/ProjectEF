@@ -5,7 +5,7 @@ import moze_intel.projecte.config.ProjectEConfig;
 import moze_intel.projecte.gameObjs.registries.PERecipeConditions;
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition;
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditionType;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.resources.RegistryOps.RegistryInfoLookup;
 import org.jetbrains.annotations.Nullable;
 
 public class TomeEnabledCondition implements ResourceCondition {
@@ -22,7 +22,7 @@ public class TomeEnabledCondition implements ResourceCondition {
 	}
 
 	@Override
-	public boolean test(HolderLookup.Provider registryLookup) {
+	public boolean test(@Nullable RegistryInfoLookup registryLookup) {
 		return ProjectEConfig.common.craftableTome.get();
 	}
 }

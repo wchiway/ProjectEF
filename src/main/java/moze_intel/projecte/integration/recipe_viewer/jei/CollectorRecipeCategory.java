@@ -11,7 +11,7 @@ import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.IRecipeManager;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import moze_intel.projecte.PECore;
 import moze_intel.projecte.gameObjs.registries.PEBlocks;
@@ -24,7 +24,7 @@ import org.jetbrains.annotations.NotNull;
 
 public class CollectorRecipeCategory implements IRecipeCategory<FuelUpgradeRecipe> {
 
-	public static final RecipeType<FuelUpgradeRecipe> RECIPE_TYPE = new RecipeType<>(PECore.rl("collector"), FuelUpgradeRecipe.class);
+	public static final IRecipeType<FuelUpgradeRecipe> RECIPE_TYPE = IRecipeType.create(PECore.rl("collector"), FuelUpgradeRecipe.class);
 	private final IDrawable icon;
 
 	public CollectorRecipeCategory(IGuiHelper guiHelper) {
@@ -33,7 +33,7 @@ public class CollectorRecipeCategory implements IRecipeCategory<FuelUpgradeRecip
 
 	@NotNull
 	@Override
-	public RecipeType<FuelUpgradeRecipe> getRecipeType() {
+	public IRecipeType<FuelUpgradeRecipe> getRecipeType() {
 		return RECIPE_TYPE;
 	}
 
@@ -44,7 +44,7 @@ public class CollectorRecipeCategory implements IRecipeCategory<FuelUpgradeRecip
 	}
 
 	@Override
-	public Identifier getRegistryName(FuelUpgradeRecipe recipe) {
+	public Identifier getIdentifier(FuelUpgradeRecipe recipe) {
 		return recipe.syntheticId();
 	}
 
