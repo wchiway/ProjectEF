@@ -39,6 +39,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
@@ -77,6 +78,7 @@ public final class FeatureRegressionSmoke {
                 "26.1 ingredient alternatives changed");
         require(Ingredient.CODEC.parse(ops, JsonParser.parseString("{\"item\":\"minecraft:diamond\"}")).error().isPresent(),
                 "legacy ingredient check no longer demonstrates why resources require migration");
+        testRemainderRegistration();
         testComponentPatch();
         testRepair(tool, dust, diamond);
         testStorage(diamond);
@@ -86,7 +88,7 @@ public final class FeatureRegressionSmoke {
             require(originals.get(i).builtInRegistryHolder().areComponentsBound() == bindingStates.get(i),
                     "fixture modified built-in item holder");
         }
-        System.out.println("PASS: ingredient codec, covalence repair, inventory simulation/compaction, GemData copy-on-write, world rules/reset/JSON/network; built-in holders unchanged");
+        System.out.println("PASS: remainder registration boundary, ingredient codec, covalence repair, inventory simulation/compaction, GemData copy-on-write, world rules/reset/JSON/network; built-in holders unchanged");
     }
 
     private static Holder.Reference<Item> own(MappedRegistry<Item> items, Item item, boolean tool) {
@@ -96,6 +98,25 @@ public final class FeatureRegressionSmoke {
         if (tool) components.set(DataComponents.MAX_DAMAGE, 100).set(DataComponents.DAMAGE, 0);
         holder.bindComponents(components.build());
         return holder;
+    }
+
+    private static void testRemainderRegistration() {
+        // Reproduce the registration boundary using only this registry's intrusive holder.
+        var items = new MappedRegistry<Item>(Registries.ITEM, Lifecycle.stable(), true);
+        var holder = items.createIntrusiveHolder(Items.DIAMOND);
+        require(holder != Items.DIAMOND.builtInRegistryHolder(), "remainder fixture must own its holder");
+        try {
+            new ItemStackTemplate(holder, 1, DataComponentPatch.EMPTY);
+            throw new AssertionError("self remainder unexpectedly accepted an unregistered holder");
+        } catch (IllegalStateException expected) {
+            require(!holder.isBound(), "remainder fixture failed after a key was already bound");
+        }
+        var registered = items.register(Items.DIAMOND.builtInRegistryHolder().key(), Items.DIAMOND, RegistrationInfo.BUILT_IN);
+        items.freeze();
+        require(registered == holder, "registration must bind the same intrusive holder");
+        var remainder = new ItemStackTemplate(holder, 1, DataComponentPatch.EMPTY);
+        require(remainder.item() == holder && remainder.count() == 1 && remainder.components().isEmpty(),
+                "registered self remainder must contain one item with default components");
     }
 
     private static void testComponentPatch() {

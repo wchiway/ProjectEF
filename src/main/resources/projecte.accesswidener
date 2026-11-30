@@ -50,7 +50,7 @@ accessible field net/minecraft/world/item/ItemStackLinkedSet TYPE_AND_TAG Lit/un
 
 accessible method net/minecraft/world/level/block/state/BlockBehaviour propertiesCodec ()Lcom/mojang/serialization/codecs/RecordCodecBuilder;
 
-# Philosopher's Stone: allow a self-referencing crafting remainder template (private final in Item).
+# ItemDeferredRegister: install self-referencing crafting remainder templates after item registration.
 accessible field net/minecraft/world/item/Item craftingRemainingItem Lnet/minecraft/world/item/ItemStackTemplate;
 mutable field net/minecraft/world/item/Item craftingRemainingItem Lnet/minecraft/world/item/ItemStackTemplate;
 

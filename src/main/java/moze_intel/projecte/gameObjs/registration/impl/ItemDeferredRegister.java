@@ -13,12 +13,14 @@ import moze_intel.projecte.api.capabilities.item.IModeChanger;
 import moze_intel.projecte.api.capabilities.item.IPedestalItem;
 import moze_intel.projecte.api.capabilities.item.IProjectileShooter;
 import moze_intel.projecte.gameObjs.items.ICapabilityAware;
+import moze_intel.projecte.gameObjs.items.ISelfCraftingRemainder;
 import moze_intel.projecte.gameObjs.registration.PEDeferredHolder;
 import moze_intel.projecte.gameObjs.registration.PEDeferredRegister;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStackTemplate;
 import org.jetbrains.annotations.NotNull;
 
 public class ItemDeferredRegister extends PEDeferredRegister<Item> {
@@ -30,7 +32,18 @@ public class ItemDeferredRegister extends PEDeferredRegister<Item> {
 	@Override
 	public void register() {
 		super.register();
+		initializeCraftingRemainders();
 		registerCapabilities();
+	}
+
+	private void initializeCraftingRemainders() {
+		for (PEDeferredHolder<Item, ? extends Item> entry : getEntries()) {
+			Item item = entry.value();
+			if (item instanceof ISelfCraftingRemainder) {
+				// ItemStackTemplate reads the holder key, so self-remainders must wait for registration.
+				item.craftingRemainingItem = new ItemStackTemplate(item);
+			}
+		}
 	}
 
 	private void registerCapabilities() {

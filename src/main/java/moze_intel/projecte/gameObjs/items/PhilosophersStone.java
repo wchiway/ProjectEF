@@ -58,12 +58,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import org.jetbrains.annotations.NotNull;
 
-public class PhilosophersStone extends ItemMode<PhilosophersStoneMode> implements IProjectileShooter, IExtraFunction {
+public class PhilosophersStone extends ItemMode<PhilosophersStoneMode> implements IProjectileShooter, IExtraFunction, ISelfCraftingRemainder {
 
 	public PhilosophersStone(Properties props) {
 		super(props.component(PEDataComponentTypes.PHILOSOPHERS_STONE_MODE.get(), PhilosophersStoneMode.CUBE), 4);
-		// 贤者之石是合成催化剂；通过 access widener 为 final 的余留模板设置自引用。
-		this.craftingRemainingItem = new net.minecraft.world.item.ItemStackTemplate(this);
 	}
 
 	@NotNull
