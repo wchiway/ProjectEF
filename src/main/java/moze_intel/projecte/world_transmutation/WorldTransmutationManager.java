@@ -25,7 +25,7 @@ import moze_intel.projecte.api.world_transmutation.WorldTransmutation;
 import moze_intel.projecte.api.world_transmutation.WorldTransmutationFile;
 import moze_intel.projecte.network.packets.to_client.SyncWorldTransmutations;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -52,7 +52,7 @@ public class WorldTransmutationManager extends SimpleJsonResourceReloadListener 
 	}
 
 	@Override
-	public ResourceLocation getFabricId() {
+	public Identifier getFabricId() {
 		return PECore.rl("world_transmutations");
 	}
 
@@ -67,15 +67,15 @@ public class WorldTransmutationManager extends SimpleJsonResourceReloadListener 
 	}
 
 	@Override
-	protected void apply(@NotNull Map<ResourceLocation, JsonElement> object, @NotNull ResourceManager resourceManager, @NotNull ProfilerFiller profiler) {
+	protected void apply(@NotNull Map<Identifier, JsonElement> object, @NotNull ResourceManager resourceManager, @NotNull ProfilerFiller profiler) {
 		// Fabric resource-conditions-api-v1 handles load conditions at the loader layer (mixin on
 		// SimpleJsonResourceReloadListener) — entries whose "fabric:load_conditions" are not met
 		// are excluded before they reach this method. So we decode directly with CODEC.
 		Reference2ObjectMap<Block, SequencedSet<IWorldTransmutation>> builder = new Reference2ObjectLinkedOpenHashMap<>();
 
 		// Find all data/<domain>/pe_world_transmutations/foo/bar.json
-		for (Entry<ResourceLocation, JsonElement> entry : object.entrySet()) {
-			ResourceLocation file = entry.getKey();//<domain>:foo/bar
+		for (Entry<Identifier, JsonElement> entry : object.entrySet()) {
+			Identifier file = entry.getKey();//<domain>:foo/bar
 			DataResult<WorldTransmutationFile> result = WorldTransmutationFile.CODEC.parse(JsonOps.INSTANCE, entry.getValue());
 			if (result.isSuccess()) {
 				WorldTransmutationFile decoded = result.getOrThrow();

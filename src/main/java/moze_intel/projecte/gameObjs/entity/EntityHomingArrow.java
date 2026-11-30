@@ -12,7 +12,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -57,7 +57,7 @@ public class EntityHomingArrow extends Arrow {
 	@Override
 	public void tick() {
 		if (tickCount > 3) {
-			if (!level().isClientSide) {
+			if (!level().isClientSide()) {
 				Entity target = getTarget();
 				if (target != null && (!target.isAlive() || this.inGround)) {
 					entityData.set(DW_TARGET_ID, NO_TARGET);

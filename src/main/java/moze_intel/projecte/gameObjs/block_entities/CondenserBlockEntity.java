@@ -68,7 +68,7 @@ public class CondenserBlockEntity extends EmcChestBlockEntity implements PEWorld
 	@Nullable
 	public final ItemInfo getLockInfo() {
 		if (requiredEmc == 0) {
-			if (level == null || !level.isClientSide) {
+			if (level == null || !level.isClientSide()) {
 				//If the lock doesn't have EMC don't tell the client it is there
 				return null;
 			}
@@ -194,7 +194,7 @@ public class CondenserBlockEntity extends EmcChestBlockEntity implements PEWorld
 	}
 
 	private boolean attemptCondenserSet(@NotNull Level level, @NotNull BlockPos pos, Player player) {
-		if (level.isClientSide) {
+		if (level.isClientSide()) {
 			return false;
 		}
 		if (getLockInfo() == null) {

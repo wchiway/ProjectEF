@@ -89,7 +89,7 @@ public class PhilosophersStone extends ItemMode<PhilosophersStoneMode> implement
 			}
 		}
 
-		if (level.isClientSide) {
+		if (level.isClientSide()) {
 			if (WorldTransmutationManager.INSTANCE.getWorldTransmutation(level.getBlockState(pos), true) == null) {
 				//Pass if there is no world transmutation for the target block
 				return InteractionResult.PASS;
@@ -138,7 +138,7 @@ public class PhilosophersStone extends ItemMode<PhilosophersStoneMode> implement
 
 	@Override
 	public boolean doExtraFunction(@NotNull Player player, @NotNull ItemStack stack, InteractionHand hand) {
-		if (!player.level().isClientSide) {
+		if (!player.level().isClientSide()) {
 			player.openMenu(new ContainerProvider(stack));
 		}
 		return true;

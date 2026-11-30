@@ -51,14 +51,14 @@ import net.minecraft.client.renderer.entity.TntRenderer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.item.ClampedItemPropertyFunction;
 import net.minecraft.client.renderer.item.ItemProperties;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.phys.HitResult;
 
 public class PECoreClient implements ClientModInitializer {
 
-	public static final ResourceLocation ACTIVE_OVERRIDE = PECore.rl("active");
-	public static final ResourceLocation MODE_OVERRIDE = PECore.rl("mode");
+	public static final Identifier ACTIVE_OVERRIDE = PECore.rl("active");
+	public static final Identifier MODE_OVERRIDE = PECore.rl("mode");
 
 	@Override
 	public void onInitializeClient() {
@@ -171,7 +171,7 @@ public class PECoreClient implements ClientModInitializer {
 	}
 
 	@SuppressWarnings("deprecation")
-	private static void addPropertyOverrides(ResourceLocation override, ClampedItemPropertyFunction propertyGetter, ItemLike... itemProviders) {
+	private static void addPropertyOverrides(Identifier override, ClampedItemPropertyFunction propertyGetter, ItemLike... itemProviders) {
 		for (ItemLike itemProvider : itemProviders) {
 			ItemProperties.register(itemProvider.asItem(), override, propertyGetter);
 		}

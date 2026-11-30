@@ -73,7 +73,7 @@ import net.minecraft.core.dispenser.DefaultDispenseItemBehavior;
 import net.minecraft.core.dispenser.DispenseItemBehavior;
 import net.minecraft.core.dispenser.OptionalDispenseItemBehavior;
 import net.minecraft.core.dispenser.ShearsDispenseItemBehavior;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.PackType;
@@ -128,8 +128,8 @@ public class PECore implements ModInitializer {
 		}
 	}
 
-	public static ResourceLocation rl(String path) {
-		return ResourceLocation.fromNamespaceAndPath(MODID, path);
+	public static Identifier rl(String path) {
+		return Identifier.fromNamespaceAndPath(MODID, path);
 	}
 
 	private static PECore instance;
@@ -185,7 +185,7 @@ public class PECore implements ModInitializer {
 		//Reload listeners: track when server data (recipes and friends) change so that we recalculate EMC values
 		ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(new SimpleSynchronousResourceReloadListener() {
 			@Override
-			public net.minecraft.resources.ResourceLocation getFabricId() {
+			public net.minecraft.resources.Identifier getFabricId() {
 				return rl("emc_update_tracker");
 			}
 

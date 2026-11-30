@@ -41,7 +41,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Explosion;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
@@ -612,7 +612,7 @@ public final class WorldHelper {
 		Queue<TargetInfo> frontier = new ArrayDeque<>();
 		VeinStateChecker<DATA> validState;
 		//Ensure the block can be destroyed and the player can target the block at that position
-		if (level.isClientSide) {
+		if (level.isClientSide()) {
 			validState = WorldHelper::validState;
 		} else {
 			//If we are server side we want to perform an extra check to determine if the player can break the block
@@ -623,7 +623,7 @@ public final class WorldHelper {
 		for (BlockPos pos : WorldHelper.getPositionsInBox(area)) {
 			BlockState state = level.getBlockState(pos);
 			if (validState.test(data, stateChecker, state, level, pos, player)) {
-				if (level.isClientSide) {
+				if (level.isClientSide()) {
 					return 1;
 				}
 				pos = pos.immutable();
@@ -716,7 +716,7 @@ public final class WorldHelper {
 		BlockPos pos = ctx.getClickedPos();
 		Direction side = ctx.getClickedFace();
 		if (BaseFireBlock.canBePlacedAt(level, pos, side)) {
-			if (!level.isClientSide && PlayerHelper.hasBreakPermission((ServerPlayer) player, level, pos)) {
+			if (!level.isClientSide() && PlayerHelper.hasBreakPermission((ServerPlayer) player, level, pos)) {
 				level.setBlockAndUpdate(pos, BaseFireBlock.getState(level, pos));
 				level.playSound(null, player.getX(), player.getY(), player.getZ(), PESoundEvents.POWER.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
 			}
@@ -724,12 +724,12 @@ public final class WorldHelper {
 			BlockState state = level.getBlockState(pos);
 			if (CampfireBlock.canLight(state) || CandleBlock.canLight(state) || CandleCakeBlock.canLight(state)) {
 				//Light campfires, candles, and candle cakes like vanilla flint and steel does
-				if (!level.isClientSide && PlayerHelper.hasBreakPermission((ServerPlayer) player, level, pos)) {
+				if (!level.isClientSide() && PlayerHelper.hasBreakPermission((ServerPlayer) player, level, pos)) {
 					level.setBlockAndUpdate(pos, state.setValue(BlockStateProperties.LIT, true));
 					level.playSound(null, player.getX(), player.getY(), player.getZ(), PESoundEvents.POWER.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
 				}
 			} else if (state.getBlock() instanceof TntBlock) {
-				if (!level.isClientSide && PlayerHelper.hasBreakPermission((ServerPlayer) player, level, pos)) {
+				if (!level.isClientSide() && PlayerHelper.hasBreakPermission((ServerPlayer) player, level, pos)) {
 					// Ignite the tnt
 					if (state.getBlock() instanceof ProjectETNT petnt) {
 						petnt.createAndAddEntity(level, pos, player);
@@ -743,7 +743,7 @@ public final class WorldHelper {
 				//For flammable blocks, try to place fire against the clicked face like using flint and steel would
 				BlockPos firePos = pos.relative(side);
 				if (BaseFireBlock.canBePlacedAt(level, firePos, side)) {
-					if (!level.isClientSide && PlayerHelper.hasBreakPermission((ServerPlayer) player, level, firePos)) {
+					if (!level.isClientSide() && PlayerHelper.hasBreakPermission((ServerPlayer) player, level, firePos)) {
 						level.setBlockAndUpdate(firePos, BaseFireBlock.getState(level, firePos));
 						level.playSound(null, player.getX(), player.getY(), player.getZ(), PESoundEvents.POWER.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
 					}
@@ -754,7 +754,7 @@ public final class WorldHelper {
 				return InteractionResult.PASS;
 			}
 		}
-		return InteractionResult.sidedSuccess(level.isClientSide);
+		return InteractionResult.sidedSuccess(level.isClientSide());
 	}
 
 	/**

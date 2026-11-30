@@ -89,7 +89,7 @@ public class GemFeet extends GemArmorBase {
 	public void inventoryTick(@NotNull ItemStack stack, @NotNull Level level, @NotNull Entity entity, int slot, boolean isHeld) {
 		super.inventoryTick(stack, level, entity, slot, isHeld);
 		if (entity instanceof Player player && isEquipped(stack, player)) {
-			if (!level.isClientSide) {
+			if (!level.isClientSide()) {
 				syncStepAssistModifiers(stack);
 				player.resetFallDistance();
 			} else {

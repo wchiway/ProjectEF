@@ -101,7 +101,7 @@ public class Pedestal extends Block implements SimpleWaterloggedBlock, PEEntityB
 	@Override
 	@Deprecated
 	public void attack(@NotNull BlockState state, Level level, @NotNull BlockPos pos, @NotNull Player player) {
-		if (!level.isClientSide) {
+		if (!level.isClientSide()) {
 			dropItem(level, pos);
 		}
 	}
@@ -111,7 +111,7 @@ public class Pedestal extends Block implements SimpleWaterloggedBlock, PEEntityB
 	@Deprecated
 	protected ItemInteractionResult useItemOn(@NotNull ItemStack stack, @NotNull BlockState state, Level level, @NotNull BlockPos pos, @NotNull Player player,
 			@NotNull InteractionHand hand, @NotNull BlockHitResult rtr) {
-		if (!level.isClientSide) {
+		if (!level.isClientSide()) {
 			DMPedestalBlockEntity pedestal = WorldHelper.getBlockEntity(DMPedestalBlockEntity.class, level, pos, true);
 			if (pedestal == null) {
 				return ItemInteractionResult.FAIL;
@@ -127,7 +127,7 @@ public class Pedestal extends Block implements SimpleWaterloggedBlock, PEEntityB
 				pedestal.getInventory().setStackInSlot(0, stack.split(1));
 			}
 		}
-		return ItemInteractionResult.sidedSuccess(level.isClientSide);
+		return ItemInteractionResult.sidedSuccess(level.isClientSide());
 	}
 
 	// [VanillaCopy] Adapted from NoteBlock

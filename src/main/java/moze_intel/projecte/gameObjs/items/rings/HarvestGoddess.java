@@ -48,7 +48,7 @@ public class HarvestGoddess extends PEToggleItem implements IPedestalItem {
 	@Override
 	public void inventoryTick(@NotNull ItemStack stack, @NotNull Level level, @NotNull Entity entity, int slot, boolean isHeld) {
 		super.inventoryTick(stack, level, entity, slot, isHeld);
-		if (level.isClientSide || !hotBarOrOffHand(slot) || !(entity instanceof Player player)) {
+		if (level.isClientSide() || !hotBarOrOffHand(slot) || !(entity instanceof Player player)) {
 			return;
 		}
 		if (stack.getOrDefault(PEDataComponentTypes.ACTIVE.get(), false)) {
@@ -114,7 +114,7 @@ public class HarvestGoddess extends PEToggleItem implements IPedestalItem {
 				BlockPos posAgainst = currentPos.relative(side.getOpposite());
 				if (level.getBlockState(posAgainst).isFaceSturdy(level, posAgainst, side) && BoneMealItem.growWaterPlant(ItemStack.EMPTY, level, currentPos, side)) {
 					successfulTargets++;
-					if (level.isClientSide) {
+					if (level.isClientSide()) {
 						break;
 					}
 					player.gameEvent(GameEvent.ITEM_INTERACT_FINISH);
@@ -122,7 +122,7 @@ public class HarvestGoddess extends PEToggleItem implements IPedestalItem {
 				}
 			}
 		}
-		if (!level.isClientSide) {
+		if (!level.isClientSide()) {
 			int alreadyRemoved = count - stack.getCount();
 			if (alreadyRemoved >= 0 && alreadyRemoved <= 4) {
 				//Note: We do this before checking successful targets is greater than zero so that we can sync changes that might have been made from the event
@@ -206,7 +206,7 @@ public class HarvestGoddess extends PEToggleItem implements IPedestalItem {
 	@Override
 	public <PEDESTAL extends BlockEntity & IDMPedestal> boolean updateInPedestal(@NotNull ItemStack stack, @NotNull Level level, @NotNull BlockPos pos,
 			@NotNull PEDESTAL pedestal) {
-		if (!level.isClientSide && ProjectEConfig.server.cooldown.pedestal.harvest.get() != -1) {
+		if (!level.isClientSide() && ProjectEConfig.server.cooldown.pedestal.harvest.get() != -1) {
 			if (pedestal.getActivityCooldown() == 0) {
 				WorldHelper.growNearbyRandomly(true, level, pedestal.getEffectBounds(), null);
 				pedestal.setActivityCooldown(level, pos, ProjectEConfig.server.cooldown.pedestal.harvest.get());

@@ -56,7 +56,7 @@ public class SWRG extends ItemPE implements IPedestalItem, IProjectileShooter, I
 			// Repel on both sides - smooth animation
 			WorldHelper.repelEntitiesSWRG(player.level(), player.getBoundingBox().inflate(5), player);
 		}
-		if (player.level().isClientSide) {
+		if (player.level().isClientSide()) {
 			return;
 		}
 		if (!hasEmc(player, stack, 64, true)) {
@@ -97,7 +97,7 @@ public class SWRG extends ItemPE implements IPedestalItem, IProjectileShooter, I
 	@Override
 	public InteractionResultHolder<ItemStack> use(Level level, Player player, @NotNull InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
-		if (!level.isClientSide) {
+		if (!level.isClientSide()) {
 			SWRGMode oldMode = getMode(stack);
 			changeMode(player, stack, oldMode, oldMode.next());
 		}
@@ -132,7 +132,7 @@ public class SWRG extends ItemPE implements IPedestalItem, IProjectileShooter, I
 	@Override
 	public <PEDESTAL extends BlockEntity & IDMPedestal> boolean updateInPedestal(@NotNull ItemStack stack, @NotNull Level level, @NotNull BlockPos pos,
 			@NotNull PEDESTAL pedestal) {
-		if (!level.isClientSide && ProjectEConfig.server.cooldown.pedestal.swrg.get() != -1) {
+		if (!level.isClientSide() && ProjectEConfig.server.cooldown.pedestal.swrg.get() != -1) {
 			if (pedestal.getActivityCooldown() <= 0) {
 				for (Mob living : level.getEntitiesOfClass(Mob.class, pedestal.getEffectBounds(),
 						ent -> !ent.isSpectator() && (!(ent instanceof TamableAnimal tamableAnimal) || !tamableAnimal.isTame()))) {

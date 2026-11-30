@@ -28,7 +28,7 @@ public class HyperkineticLens extends ItemPE implements IProjectileShooter, IIte
 	@Override
 	public InteractionResultHolder<ItemStack> use(Level level, Player player, @NotNull InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
-		if (!level.isClientSide) {
+		if (!level.isClientSide()) {
 			shootProjectile(player, stack, hand);
 		}
 		return InteractionResultHolder.success(stack);

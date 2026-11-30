@@ -38,7 +38,7 @@ public class DestructionCatalyst extends ItemPE implements IItemCharge, IBarHelp
 			return InteractionResult.FAIL;
 		}
 		Level level = ctx.getLevel();
-		if (level.isClientSide) {
+		if (level.isClientSide()) {
 			return InteractionResult.SUCCESS;
 		}
 		ItemStack stack = ctx.getItemInHand();

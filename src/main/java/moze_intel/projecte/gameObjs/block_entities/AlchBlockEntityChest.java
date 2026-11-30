@@ -31,7 +31,7 @@ public class AlchBlockEntityChest extends EmcChestBlockEntity implements PEWorld
 		@Override
 		public void onContentsChanged(int slot) {
 			super.onContentsChanged(slot);
-			if (level != null && !level.isClientSide) {
+			if (level != null && !level.isClientSide()) {
 				inventoryChanged = true;
 			}
 		}

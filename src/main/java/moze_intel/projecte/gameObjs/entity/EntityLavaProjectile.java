@@ -34,7 +34,7 @@ public class EntityLavaProjectile extends NoGravityThrowableProjectile {
 
 	@Override
 	protected void onInsideBlock(@NotNull BlockState state) {
-		if (!level().isClientSide && state.getFluidState().is(FluidTags.LAVA)) {
+		if (!level().isClientSide() && state.getFluidState().is(FluidTags.LAVA)) {
 			discard();
 		}
 	}
@@ -43,7 +43,7 @@ public class EntityLavaProjectile extends NoGravityThrowableProjectile {
 	public void tick() {
 		super.tick();
 		Level level = level();
-		if (!level.isClientSide && isAlive()) {
+		if (!level.isClientSide() && isAlive()) {
 			if (getOwner() instanceof Player player) {
 				for (BlockPos pos : WorldHelper.positionsAround(blockPosition(), 3)) {
 					if (level.isLoaded(pos)) {
@@ -70,7 +70,7 @@ public class EntityLavaProjectile extends NoGravityThrowableProjectile {
 	@Override
 	protected void onHitBlock(@NotNull BlockHitResult result) {
 		super.onHitBlock(result);
-		if (!level().isClientSide && getOwner() instanceof Player player) {
+		if (!level().isClientSide() && getOwner() instanceof Player player) {
 			ItemStack found = PlayerHelper.findFirstItem(player, PEItems.VOLCANITE_AMULET);
 			if (!found.isEmpty()) {
 				if (ItemPE.consumeFuel(player, found, 32, true)) {
@@ -85,7 +85,7 @@ public class EntityLavaProjectile extends NoGravityThrowableProjectile {
 	@Override
 	protected void onHitEntity(@NotNull EntityHitResult result) {
 		super.onHitEntity(result);
-		if (!level().isClientSide && getOwner() instanceof Player player) {
+		if (!level().isClientSide() && getOwner() instanceof Player player) {
 			ItemStack found = PlayerHelper.findFirstItem(player, PEItems.VOLCANITE_AMULET);
 			if (!found.isEmpty()) {
 				if (ItemPE.consumeFuel(player, found, 32, true)) {

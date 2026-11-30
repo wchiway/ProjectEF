@@ -40,7 +40,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -66,7 +66,7 @@ public class TimeWatch extends PEToggleItem implements IPedestalItem, IItemCharg
 	@Override
 	public InteractionResultHolder<ItemStack> use(Level level, Player player, @NotNull InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
-		if (!level.isClientSide) {
+		if (!level.isClientSide()) {
 			if (!ProjectEConfig.server.items.enableTimeWatch.get()) {
 				player.sendSystemMessage(PELang.TIME_WATCH_DISABLED.translate());
 				return InteractionResultHolder.fail(stack);
@@ -84,7 +84,7 @@ public class TimeWatch extends PEToggleItem implements IPedestalItem, IItemCharg
 			return;
 		}
 		TimeWatchMode timeControl = stack.getOrDefault(PEDataComponentTypes.TIME_WATCH_MODE.get(), TimeWatchMode.OFF);
-		if (timeControl != TimeWatchMode.OFF && !level.isClientSide && level.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT)) {
+		if (timeControl != TimeWatchMode.OFF && !level.isClientSide() && level.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT)) {
 			ServerLevel serverWorld = (ServerLevel) level;
 			long scaledCharge = 4L * (getCharge(stack) + 1);
 			if (timeControl == TimeWatchMode.REWIND) {//rewind
@@ -95,7 +95,7 @@ public class TimeWatch extends PEToggleItem implements IPedestalItem, IItemCharg
 				serverWorld.setDayTime(level.getDayTime() + scaledCharge);
 			}
 		}
-		if (level.isClientSide || !stack.getOrDefault(PEDataComponentTypes.ACTIVE.get(), false)) {
+		if (level.isClientSide() || !stack.getOrDefault(PEDataComponentTypes.ACTIVE.get(), false)) {
 			return;
 		}
 		int charge = getCharge(stack);
@@ -218,7 +218,7 @@ public class TimeWatch extends PEToggleItem implements IPedestalItem, IItemCharg
 	public <PEDESTAL extends BlockEntity & IDMPedestal> boolean updateInPedestal(@NotNull ItemStack stack, @NotNull Level level, @NotNull BlockPos pos,
 			@NotNull PEDESTAL pedestal) {
 		// Change from old EE2 behaviour (universally increased tickrate) for safety and impl reasons.
-		if (!level.isClientSide && ProjectEConfig.server.items.enableTimeWatch.get()) {
+		if (!level.isClientSide() && ProjectEConfig.server.items.enableTimeWatch.get()) {
 			AABB effectBounds = pedestal.getEffectBounds();
 			speedUpBlocks(level, ProjectEConfig.server.effects.timePedBonus.get(), effectBounds);
 			slowMobs(level, effectBounds, ProjectEConfig.server.effects.timePedMobSlowness.get());

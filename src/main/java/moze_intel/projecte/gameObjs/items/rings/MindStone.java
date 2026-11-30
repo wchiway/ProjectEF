@@ -33,7 +33,7 @@ public class MindStone extends PEToggleItem implements IPedestalItem {
 	@Override
 	public void inventoryTick(@NotNull ItemStack stack, @NotNull Level level, @NotNull Entity entity, int slot, boolean isHeld) {
 		super.inventoryTick(stack, level, entity, slot, isHeld);
-		if (!level.isClientSide && hotBarOrOffHand(slot) && entity instanceof Player player) {
+		if (!level.isClientSide() && hotBarOrOffHand(slot) && entity instanceof Player player) {
 			if (stack.getOrDefault(PEDataComponentTypes.ACTIVE.get(), false) && getXP(player) > 0) {
 				int toAdd = Math.min(getXP(player), TRANSFER_RATE);
 				addStoredXP(stack, toAdd);
@@ -46,7 +46,7 @@ public class MindStone extends PEToggleItem implements IPedestalItem {
 	@Override
 	public InteractionResultHolder<ItemStack> use(Level level, Player player, @NotNull InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
-		if (!level.isClientSide && !stack.getOrDefault(PEDataComponentTypes.ACTIVE.get(), false) && getStoredXP(stack) != 0) {
+		if (!level.isClientSide() && !stack.getOrDefault(PEDataComponentTypes.ACTIVE.get(), false) && getStoredXP(stack) != 0) {
 			int toAdd = removeStoredXP(stack, TRANSFER_RATE);
 			if (toAdd > 0) {
 				addXP(player, toAdd);
@@ -155,7 +155,7 @@ public class MindStone extends PEToggleItem implements IPedestalItem {
 		Vec3 target = pos.getCenter();
 		for (ExperienceOrb orb : level.getEntitiesOfClass(ExperienceOrb.class, pedestal.getEffectBounds())) {
 			WorldHelper.gravitateEntityTowards(orb, target);
-			if (!level.isClientSide && orb.distanceToSqr(target) < 1.21) {
+			if (!level.isClientSide() && orb.distanceToSqr(target) < 1.21) {
 				suckXP(orb, stack);
 				sucked = true;
 			}

@@ -28,7 +28,7 @@ public abstract class TntBlockMixin {
 	@Inject(method = "explode(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V", at = @At("HEAD"), cancellable = true)
 	private static void projecte$explodeCustomTnt(Level level, BlockPos pos, CallbackInfo ci) {
 		if (level.getBlockState(pos).getBlock() instanceof ProjectETNT tnt) {
-			if (!level.isClientSide) {
+			if (!level.isClientSide()) {
 				tnt.createAndAddEntity(level, pos, null);
 			}
 			ci.cancel();

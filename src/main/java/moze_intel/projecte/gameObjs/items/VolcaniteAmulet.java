@@ -55,7 +55,7 @@ public class VolcaniteAmulet extends ItemPE implements IProjectileShooter, IPede
 		Level level = ctx.getLevel();
 		BlockPos pos = ctx.getClickedPos();
 		ItemStack stack = ctx.getItemInHand();
-		if (!level.isClientSide && PlayerHelper.hasEditPermission(player, level, pos)) {
+		if (!level.isClientSide() && PlayerHelper.hasEditPermission(player, level, pos)) {
 			if (!consumeFuel(player, stack, 32, true)) {
 				player.sendSystemMessage(PELang.NOT_ENOUGH_EMC.translate());
 				return InteractionResult.FAIL;
@@ -72,7 +72,7 @@ public class VolcaniteAmulet extends ItemPE implements IProjectileShooter, IPede
 			WorldHelper.placeFluid(player, level, pos, sideHit, Fluids.LAVA, false);
 			level.playSound(null, player.getX(), player.getY(), player.getZ(), PESoundEvents.TRANSMUTE.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
 		}
-		return InteractionResult.sidedSuccess(level.isClientSide);
+		return InteractionResult.sidedSuccess(level.isClientSide());
 	}
 
 	@Override
@@ -96,7 +96,7 @@ public class VolcaniteAmulet extends ItemPE implements IProjectileShooter, IPede
 	@Override
 	public <PEDESTAL extends BlockEntity & IDMPedestal> boolean updateInPedestal(@NotNull ItemStack stack, @NotNull Level level, @NotNull BlockPos pos,
 			@NotNull PEDESTAL pedestal) {
-		if (!level.isClientSide && ProjectEConfig.server.cooldown.pedestal.volcanite.get() != -1) {
+		if (!level.isClientSide() && ProjectEConfig.server.cooldown.pedestal.volcanite.get() != -1) {
 			if (pedestal.getActivityCooldown() == 0) {
 				if (level.getLevelData() instanceof ServerLevelData worldInfo) {
 					worldInfo.setRainTime(0);

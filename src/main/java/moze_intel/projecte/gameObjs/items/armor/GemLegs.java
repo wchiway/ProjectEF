@@ -41,7 +41,7 @@ public class GemLegs extends GemArmorBase {
 	public void inventoryTick(@NotNull ItemStack stack, @NotNull Level level, @NotNull Entity entity, int slot, boolean isHeld) {
 		super.inventoryTick(stack, level, entity, slot, isHeld);
 		if (entity instanceof Player player && isEquipped(stack, player)) {
-			if (level.isClientSide) {
+			if (level.isClientSide()) {
 				//Fabric has no LivingJumpEvent, so approximate the jump moment client side as the first tick the player rises while airborne
 				if (!player.onGround() && player.getDeltaMovement().y() > 0 && !jumpedRecently(player)) {
 					lastJumpTracker.put(player.getId(), level.getGameTime());
@@ -52,7 +52,7 @@ public class GemLegs extends GemArmorBase {
 			}
 			if (player.isSecondaryUseActive()) {
 				WorldHelper.repelEntitiesSWRG(level, player.getBoundingBox().inflate(3.5), player);
-				if (!level.isClientSide && player.getDeltaMovement().y() < -0.08) {
+				if (!level.isClientSide() && player.getDeltaMovement().y() < -0.08) {
 					for (Entity e : player.level().getEntities(player,
 							player.getBoundingBox().move(player.getDeltaMovement()).inflate(2.0D),
 							ent -> ent.isAlive() && ent.isPickable() && ent instanceof LivingEntity

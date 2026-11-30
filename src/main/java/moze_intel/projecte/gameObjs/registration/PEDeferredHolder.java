@@ -8,8 +8,9 @@ import java.util.stream.Stream;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderOwner;
 import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -24,9 +25,9 @@ public class PEDeferredHolder<R, T extends R> implements Holder<R>, INamedEntry,
 	@Nullable
 	private T value;
 	@Nullable
-	private Holder.Reference<R> reference;
+	private Holder<R> reference;
 
-	public PEDeferredHolder(ResourceKey<? extends Registry<R>> registryKey, ResourceLocation valueName) {
+	public PEDeferredHolder(ResourceKey<? extends Registry<R>> registryKey, Identifier valueName) {
 		this(ResourceKey.create(registryKey, valueName));
 	}
 
@@ -37,12 +38,12 @@ public class PEDeferredHolder<R, T extends R> implements Holder<R>, INamedEntry,
 	/**
 	 * Binds this holder to the registered value. Called by {@link PEDeferredRegister} when registration is performed.
 	 */
-	void bind(T value, Holder.Reference<R> reference) {
+	void bind(T value, Holder<R> reference) {
 		this.value = value;
 		this.reference = reference;
 	}
 
-	protected Holder.Reference<R> boundReference() {
+	protected Holder<R> boundReference() {
 		if (reference == null) {
 			throw new IllegalStateException("Registry object not present: " + key + ". Was the owning register's register() method called yet?");
 		}
@@ -66,8 +67,8 @@ public class PEDeferredHolder<R, T extends R> implements Holder<R>, INamedEntry,
 		return value;
 	}
 
-	public ResourceLocation getId() {
-		return key.location();
+	public Identifier getId() {
+		return key.identifier();
 	}
 
 	public ResourceKey<R> getKey() {
@@ -89,8 +90,8 @@ public class PEDeferredHolder<R, T extends R> implements Holder<R>, INamedEntry,
 	}
 
 	@Override
-	public boolean is(@NotNull ResourceLocation id) {
-		return id.equals(key.location());
+	public boolean is(@NotNull Identifier id) {
+		return id.equals(key.identifier());
 	}
 
 	@Override
@@ -110,7 +111,7 @@ public class PEDeferredHolder<R, T extends R> implements Holder<R>, INamedEntry,
 
 	@Override
 	public boolean is(@NotNull Holder<R> holder) {
-		return holder.is(key.location());
+		return holder.is(key.identifier());
 	}
 
 	@NotNull
@@ -119,22 +120,33 @@ public class PEDeferredHolder<R, T extends R> implements Holder<R>, INamedEntry,
 		return boundReference().tags();
 	}
 
+	@Override
+	public boolean areComponentsBound() {
+		return reference != null && reference.areComponentsBound();
+	}
+
+	@NotNull
+	@Override
+	public DataComponentMap components() {
+		return boundReference().components();
+	}
+
 	@NotNull
 	@Override
 	public Either<ResourceKey<R>, R> unwrap() {
-		return Either.left(key);
+		return kind() == Kind.DIRECT ? Either.right(value()) : Either.left(key);
 	}
 
 	@NotNull
 	@Override
 	public Optional<ResourceKey<R>> unwrapKey() {
-		return Optional.of(key);
+		return kind() == Kind.DIRECT ? Optional.empty() : Optional.of(key);
 	}
 
 	@NotNull
 	@Override
 	public Kind kind() {
-		return Kind.REFERENCE;
+		return reference == null ? Kind.REFERENCE : reference.kind();
 	}
 
 	@Override

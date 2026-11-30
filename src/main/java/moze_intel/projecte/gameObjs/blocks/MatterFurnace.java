@@ -41,7 +41,7 @@ public class MatterFurnace extends AbstractFurnaceBlock implements IMatterBlock,
 
 	@Override
 	protected void openContainer(Level level, @NotNull BlockPos pos, @NotNull Player player) {
-		if (!level.isClientSide) {
+		if (!level.isClientSide()) {
 			DMFurnaceBlockEntity furnace = WorldHelper.getBlockEntity(DMFurnaceBlockEntity.class, level, pos, true);
 			if (furnace != null) {
 				OpenScreenHelper.openMenuAt(player, furnace, pos);

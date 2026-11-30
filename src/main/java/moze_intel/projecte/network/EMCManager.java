@@ -82,7 +82,7 @@ public final class EMCManager {
 		};
 		boolean saved = CustomEMCParser.saveChange(player.registryAccess(), target, value);
 		if (saved) {
-			PECore.LOGGER.info("{} changed custom EMC for {} from {} to {}", player.getGameProfile().getName(), request.item(), request.expectedValue(), value);
+			PECore.LOGGER.info("{} changed custom EMC for {} from {} to {}", player.getGameProfile().name(), request.item(), request.expectedValue(), value);
 		}
 		reply(player, request, permissions, saved ? Status.SAVED : Status.SAVE_FAILED);
 	}
@@ -116,7 +116,7 @@ public final class EMCManager {
 	}
 
 	private static void apply(ServerPlayer player, EMCManagerRequestPKT request, int permissions) {
-		MinecraftServer server = player.server;
+		MinecraftServer server = player.level().getServer();
 		long now = System.nanoTime();
 		Long lastRemap = LAST_REMAP.get(server);
 		if (lastRemap != null && now - lastRemap < 5_000_000_000L) {
@@ -153,7 +153,7 @@ public final class EMCManager {
 				PECore.packetHandler().updateTransmutationTargets(recipient);
 			}
 		}
-		PECore.LOGGER.info("{} applied custom EMC changes ({} values)", player.getGameProfile().getName(), EMCMappingHandler.getEmcMapSize());
+		PECore.LOGGER.info("{} applied custom EMC changes ({} values)", player.getGameProfile().name(), EMCMappingHandler.getEmcMapSize());
 		reply(player, request, permissions, Status.APPLIED);
 	}
 

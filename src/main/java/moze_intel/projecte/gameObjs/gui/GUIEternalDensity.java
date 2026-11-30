@@ -8,13 +8,13 @@ import moze_intel.projecte.utils.text.PELang;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import org.jetbrains.annotations.NotNull;
 
 public class GUIEternalDensity extends PEContainerScreen<EternalDensityContainer> {
 
-	private static final ResourceLocation texture = PECore.rl("textures/gui/eternal_density.png");
+	private static final Identifier texture = PECore.rl("textures/gui/eternal_density.png");
 
 	public GUIEternalDensity(EternalDensityContainer container, Inventory inv, Component title) {
 		super(container, inv, title);

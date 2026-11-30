@@ -50,7 +50,7 @@ public class ArchangelSmite extends PEToggleItem implements IPedestalItem {
 	}
 
 	private void tryFireVolley(Player player, Level level, InteractionHand hand) {
-		if (!level.isClientSide && hand == InteractionHand.MAIN_HAND) {
+		if (!level.isClientSide() && hand == InteractionHand.MAIN_HAND) {
 			ItemStack stack = player.getItemInHand(hand);
 			if (!stack.isEmpty() && stack.is(this)) {
 				fireVolley(stack, player);
@@ -67,7 +67,7 @@ public class ArchangelSmite extends PEToggleItem implements IPedestalItem {
 	@Override
 	public void inventoryTick(@NotNull ItemStack stack, @NotNull Level level, @NotNull Entity entity, int slot, boolean isHeld) {
 		super.inventoryTick(stack, level, entity, slot, isHeld);
-		if (!level.isClientSide && getMode(stack) && entity instanceof LivingEntity living) {
+		if (!level.isClientSide() && getMode(stack) && entity instanceof LivingEntity living) {
 			fireArrow(stack, level, living, 1F);
 		}
 	}
@@ -75,7 +75,7 @@ public class ArchangelSmite extends PEToggleItem implements IPedestalItem {
 	@NotNull
 	@Override
 	public InteractionResultHolder<ItemStack> use(@NotNull Level level, @NotNull Player player, @NotNull InteractionHand hand) {
-		if (!level.isClientSide) {
+		if (!level.isClientSide()) {
 			fireArrow(player.getItemInHand(hand), level, player, 1F);
 		}
 		return InteractionResultHolder.success(player.getItemInHand(hand));
@@ -93,7 +93,7 @@ public class ArchangelSmite extends PEToggleItem implements IPedestalItem {
 	@Override
 	public <PEDESTAL extends BlockEntity & IDMPedestal> boolean updateInPedestal(@NotNull ItemStack stack, @NotNull Level level, @NotNull BlockPos pos,
 			@NotNull PEDESTAL pedestal) {
-		if (!level.isClientSide && ProjectEConfig.server.cooldown.pedestal.archangel.get() != -1) {
+		if (!level.isClientSide() && ProjectEConfig.server.cooldown.pedestal.archangel.get() != -1) {
 			if (pedestal.getActivityCooldown() == 0) {
 				if (!level.getEntitiesOfClass(Mob.class, pedestal.getEffectBounds()).isEmpty()) {
 					double centeredX = pos.getX() + 0.5;

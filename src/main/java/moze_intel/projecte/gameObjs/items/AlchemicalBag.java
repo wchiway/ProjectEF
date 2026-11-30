@@ -34,7 +34,7 @@ public class AlchemicalBag extends ItemPE {
 	@NotNull
 	@Override
 	public InteractionResultHolder<ItemStack> use(@NotNull Level level, @NotNull Player player, @NotNull InteractionHand hand) {
-		if (!level.isClientSide) {
+		if (!level.isClientSide()) {
 			OpenScreenHelper.openMenuWithData(player, new ContainerProvider(player.getItemInHand(hand), hand), buf -> {
 				buf.writeEnum(hand);
 				buf.writeByte(player.getInventory().selected);

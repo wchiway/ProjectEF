@@ -10,7 +10,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -23,6 +23,16 @@ public class PEDeferredRegister<T> {
 		return new PEDeferredRegister<>(registryKey, namespace);
 	}
 
+	/**
+	 * Keeps deferred initialization for values (such as armor materials) that are no longer vanilla registry entries.
+	 */
+	public static <T> PEDeferredRegister<T> createValues(@NotNull String path, @NotNull String namespace) {
+		PEDeferredRegister<T> register = new PEDeferredRegister<>(ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath(namespace, path)), namespace);
+		register.valueOnly = true;
+		return register;
+	}
+
+	private boolean valueOnly;
 	@NotNull
 	private final Function<ResourceKey<T>, ? extends PEDeferredHolder<T, ?>> holderCreator;
 	@NotNull
@@ -51,11 +61,11 @@ public class PEDeferredRegister<T> {
 
 	@NotNull
 	@SuppressWarnings("unchecked")
-	public <I extends T> PEDeferredHolder<T, I> register(@NotNull String name, @NotNull Function<ResourceLocation, ? extends I> func) {
+	public <I extends T> PEDeferredHolder<T, I> register(@NotNull String name, @NotNull Function<Identifier, ? extends I> func) {
 		if (registered) {
 			throw new IllegalStateException("Cannot add entries to " + registryKey + " after registration has been performed");
 		}
-		ResourceLocation valueName = ResourceLocation.fromNamespaceAndPath(namespace, name);
+		Identifier valueName = Identifier.fromNamespaceAndPath(namespace, name);
 		PEDeferredHolder<T, I> holder = (PEDeferredHolder<T, I>) createHolder(registryKey, valueName);
 		entries.add(new Entry<>(holder, func));
 		holders.add(holder);
@@ -64,7 +74,7 @@ public class PEDeferredRegister<T> {
 
 	@NotNull
 	@SuppressWarnings("unchecked")
-	protected <I extends T> PEDeferredHolder<T, I> createHolder(@NotNull ResourceKey<? extends Registry<T>> registryKey, @NotNull ResourceLocation key) {
+	protected <I extends T> PEDeferredHolder<T, I> createHolder(@NotNull ResourceKey<? extends Registry<T>> registryKey, @NotNull Identifier key) {
 		return (PEDeferredHolder<T, I>) holderCreator.apply(ResourceKey.create(registryKey, key));
 	}
 
@@ -77,6 +87,12 @@ public class PEDeferredRegister<T> {
 			throw new IllegalStateException("Duplicate registration for " + registryKey);
 		}
 		registered = true;
+		if (valueOnly) {
+			for (Entry<T, ?> entry : entries) {
+				entry.initializeValue();
+			}
+			return;
+		}
 		Registry<T> registry = findRegistry();
 		for (Entry<T, ?> entry : entries) {
 			entry.register(registry);
@@ -85,7 +101,7 @@ public class PEDeferredRegister<T> {
 
 	@SuppressWarnings("unchecked")
 	private Registry<T> findRegistry() {
-		Registry<T> registry = (Registry<T>) BuiltInRegistries.REGISTRY.get(registryKey.location());
+		Registry<T> registry = (Registry<T>) BuiltInRegistries.REGISTRY.getValue(registryKey.identifier());
 		if (registry == null) {
 			throw new IllegalStateException("Cannot find registry " + registryKey);
 		}
@@ -107,7 +123,12 @@ public class PEDeferredRegister<T> {
 		return namespace;
 	}
 
-	private record Entry<T, I extends T>(PEDeferredHolder<T, I> holder, Function<ResourceLocation, ? extends I> factory) {
+	private record Entry<T, I extends T>(PEDeferredHolder<T, I> holder, Function<Identifier, ? extends I> factory) {
+
+		private void initializeValue() {
+			I value = factory.apply(holder.getId());
+			holder.bind(value, Holder.direct(value));
+		}
 
 		private void register(Registry<T> registry) {
 			I value = factory.apply(holder.getId());

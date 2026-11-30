@@ -79,7 +79,7 @@ public class ProjectETNT extends TntBlock {
 			return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
 		} else {
 			//[VanillaCopy] TntBlock.useItemOn, except we spawn the custom ProjectEF entity
-			if (!level.isClientSide) {
+			if (!level.isClientSide()) {
 				createAndAddEntity(level, pos, player);
 			}
 			level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL_IMMEDIATE);
@@ -89,14 +89,14 @@ public class ProjectETNT extends TntBlock {
 				stack.consume(1, player);
 			}
 			player.awardStat(Stats.ITEM_USED.get(stack.getItem()));
-			return ItemInteractionResult.sidedSuccess(level.isClientSide);
+			return ItemInteractionResult.sidedSuccess(level.isClientSide());
 		}
 	}
 
 	@Override
 	protected void onProjectileHit(@NotNull Level level, @NotNull BlockState state, @NotNull BlockHitResult hit, @NotNull Projectile projectile) {
 		//[VanillaCopy] TntBlock.onProjectileHit, except we spawn the custom ProjectEF entity
-		if (!level.isClientSide) {
+		if (!level.isClientSide()) {
 			BlockPos pos = hit.getBlockPos();
 			Entity owner = projectile.getOwner();
 			if (projectile.isOnFire() && projectile.mayInteract(level, pos)) {
@@ -111,7 +111,7 @@ public class ProjectETNT extends TntBlock {
 			@NotNull BlockPos neighborPos, boolean movedByPiston) {
 		//[VanillaCopy] TntBlock.neighborChanged, except we spawn the custom ProjectEF entity
 		if (level.hasNeighborSignal(pos)) {
-			if (!level.isClientSide) {
+			if (!level.isClientSide()) {
 				createAndAddEntity(level, pos, null);
 			}
 			level.removeBlock(pos, false);
@@ -123,7 +123,7 @@ public class ProjectETNT extends TntBlock {
 		//[VanillaCopy] TntBlock.onPlace, except we spawn the custom ProjectEF entity
 		if (!oldState.is(state.getBlock())) {
 			if (level.hasNeighborSignal(pos)) {
-				if (!level.isClientSide) {
+				if (!level.isClientSide()) {
 					createAndAddEntity(level, pos, null);
 				}
 				level.removeBlock(pos, false);
@@ -143,7 +143,7 @@ public class ProjectETNT extends TntBlock {
 
 	@Override
 	public void wasExploded(Level level, @NotNull BlockPos pos, @NotNull Explosion explosion) {
-		if (!level.isClientSide) {
+		if (!level.isClientSide()) {
 			PrimedTnt tnt = tntEntityCreator.create(level, (float) pos.getX() + 0.5F, pos.getY(), (float) pos.getZ() + 0.5F, explosion.getIndirectSourceEntity());
 			int fuse = tnt.getFuse();
 			tnt.setFuse((short) (level.random.nextInt(fuse / 4) + fuse / 8));

@@ -18,7 +18,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.entity.BlockEntityType.BlockEntitySupplier;
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.Factory;
 import org.jetbrains.annotations.Nullable;
 
 public class BlockEntityTypeDeferredRegister extends PEDeferredRegister<BlockEntityType<?>> {
@@ -27,7 +28,7 @@ public class BlockEntityTypeDeferredRegister extends PEDeferredRegister<BlockEnt
 		super(Registries.BLOCK_ENTITY_TYPE, modid, BlockEntityTypeRegistryObject::new);
 	}
 
-	public <BE extends BlockEntity> BlockEntityTypeBuilder<BE> builder(BlockRegistryObject<?, ?> block, BlockEntitySupplier<? extends BE> factory) {
+	public <BE extends BlockEntity> BlockEntityTypeBuilder<BE> builder(BlockRegistryObject<?, ?> block, Factory<? extends BE> factory) {
 		return new BlockEntityTypeBuilder<>(block, factory);
 	}
 
@@ -58,14 +59,14 @@ public class BlockEntityTypeDeferredRegister extends PEDeferredRegister<BlockEnt
 		private static final BiFunction<?, ?, ?> SIMPLE_PROVIDER = (obj, context) -> obj;
 
 		private final BlockRegistryObject<?, ?> block;
-		private final BlockEntitySupplier<? extends BE> factory;
+		private final Factory<? extends BE> factory;
 		private final List<CapabilityData<BE, ?, ?>> capabilityProviders = new ArrayList<>();
 		@Nullable
 		private BlockEntityTicker<BE> clientTicker;
 		@Nullable
 		private BlockEntityTicker<BE> serverTicker;
 
-		BlockEntityTypeBuilder(BlockRegistryObject<?, ?> block, BlockEntitySupplier<? extends BE> factory) {
+		BlockEntityTypeBuilder(BlockRegistryObject<?, ?> block, Factory<? extends BE> factory) {
 			this.block = block;
 			this.factory = factory;
 		}
@@ -142,7 +143,7 @@ public class BlockEntityTypeDeferredRegister extends PEDeferredRegister<BlockEnt
 		@SuppressWarnings("ConstantConditions")
 		public BlockEntityTypeRegistryObject<BE> build() {
 			//Note: There is no data fixer type as there is not a way of exposing data fixers to mods yet
-			BlockEntityTypeRegistryObject<BE> holder = registerPE(block.getName(), () -> BlockEntityType.Builder.<BE>of(factory, block.getBlocks()).build(null));
+			BlockEntityTypeRegistryObject<BE> holder = registerPE(block.getName(), () -> FabricBlockEntityTypeBuilder.<BE>create(factory, block.getBlocks()).build());
 			holder.tickers(clientTicker, serverTicker);
 			holder.capabilities(capabilityProviders.isEmpty() ? null : capabilityProviders);
 			return holder;

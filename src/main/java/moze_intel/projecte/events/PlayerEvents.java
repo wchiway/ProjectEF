@@ -79,7 +79,7 @@ public class PlayerEvents {
 	 * @return true if the pickup was handled by a bag and vanilla pickup handling should be skipped.
 	 */
 	public static boolean onItemPickup(ItemEntity itemEntity, Player player) {
-		if (itemEntity.level().isClientSide || itemEntity.hasPickUpDelay()) {
+		if (itemEntity.level().isClientSide() || itemEntity.hasPickUpDelay()) {
 			return false;
 		}
 		ItemStack bag = AlchemicalBag.getFirstBagWithSuctionItem(player, player.getInventory().items);

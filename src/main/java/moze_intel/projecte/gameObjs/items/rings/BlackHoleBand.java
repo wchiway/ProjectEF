@@ -62,7 +62,7 @@ public class BlackHoleBand extends PEToggleItem implements IAlchBagItem, IAlchCh
 				if (sound.isPresent()) {
 					player.level().playSound(null, player.getX(), player.getY(), player.getZ(), sound.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
 				}
-				return InteractionResult.sidedSuccess(level.isClientSide);
+				return InteractionResult.sidedSuccess(level.isClientSide());
 			}
 		}
 		return InteractionResult.PASS;
@@ -74,7 +74,7 @@ public class BlackHoleBand extends PEToggleItem implements IAlchBagItem, IAlchCh
 		ItemStack stack = player.getItemInHand(hand);
 		InteractionResult result = tryPickupFluid(level, player, stack);
 		if (!result.consumesAction() && changeMode(player, stack, hand)) {
-			result = InteractionResult.sidedSuccess(level.isClientSide);
+			result = InteractionResult.sidedSuccess(level.isClientSide());
 		}
 		return ItemHelper.actionResultFromType(result, stack);
 	}
@@ -98,7 +98,7 @@ public class BlackHoleBand extends PEToggleItem implements IAlchBagItem, IAlchCh
 		Map<Direction, IItemHandler> nearbyHandlers = new EnumMap<>(Direction.class);
 		for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, pedestal.getEffectBounds(), ent -> !ent.isSpectator() && ent.isAlive())) {
 			WorldHelper.gravitateEntityTowards(item, target);
-			if (!level.isClientSide && item.distanceToSqr(target) < 1.21) {
+			if (!level.isClientSide() && item.distanceToSqr(target) < 1.21) {
 				for (Direction dir : Constants.DIRECTIONS) {
 					//Cache the item handlers in various spots so that we only query each neighboring position once
 					IItemHandler inv = nearbyHandlers.get(dir);
@@ -136,7 +136,7 @@ public class BlackHoleBand extends PEToggleItem implements IAlchBagItem, IAlchCh
 				Vec3 center = aabb.getCenter();
 				for (ItemEntity e : level.getEntitiesOfClass(ItemEntity.class, aabb, ent -> !ent.isSpectator() && ent.isAlive())) {
 					WorldHelper.gravitateEntityTowards(e, center);
-					if (!level.isClientSide && e.distanceToSqr(center) < 1.21) {
+					if (!level.isClientSide() && e.distanceToSqr(center) < 1.21) {
 						ItemStack result = ItemHandlerHelper.insertItemStacked(handler, e.getItem(), false);
 						if (!result.isEmpty()) {
 							e.setItem(result);

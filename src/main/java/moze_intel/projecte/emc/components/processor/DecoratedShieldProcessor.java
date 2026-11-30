@@ -10,7 +10,8 @@ import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.BannerBlock;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.entity.BannerPatternLayers;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Range;
@@ -47,7 +48,11 @@ public class DecoratedShieldProcessor implements IDataComponentProcessor {
 		if (info.getItem().is(ConventionalItemTags.SHIELD_TOOLS)) {
 			DyeColor baseColor = info.getOrNull(DataComponents.BASE_COLOR);
 			if (baseColor != null) {
-				ItemStack banner = new ItemStack(BannerBlock.byColor(baseColor));
+				ItemStack banner = BuiltInRegistries.ITEM.get(Identifier.withDefaultNamespace(baseColor.getName() + "_banner"))
+						.map(ItemStack::new).orElse(ItemStack.EMPTY);
+				if (banner.isEmpty()) {
+					return 0;
+				}
 				BannerPatternLayers patternLayers = info.getOrNull(DataComponents.BANNER_PATTERNS);
 				if (patternLayers != null && !patternLayers.equals(BannerPatternLayers.EMPTY)) {
 					//If there is any pattern stored, set it so that we can get the value of the banner when it has that pattern stored

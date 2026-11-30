@@ -50,7 +50,7 @@ public class KleinStar extends ItemPE implements IItemEmcHolder, IBarHelper, ICa
 	@Override
 	public InteractionResultHolder<ItemStack> use(Level level, Player player, @NotNull InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
-		if (!level.isClientSide && FabricLoader.getInstance().isDevelopmentEnvironment() && player.isCreative()) {
+		if (!level.isClientSide() && FabricLoader.getInstance().isDevelopmentEnvironment() && player.isCreative()) {
 			stack.set(PEDataComponentTypes.STORED_EMC.get(), getMaximumEmc(stack));
 			return InteractionResultHolder.success(stack);
 		}

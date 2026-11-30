@@ -61,7 +61,7 @@ public class GemEternalDensity extends ItemPE implements IAlchBagItem, IAlchChes
 	@Override
 	public void inventoryTick(@NotNull ItemStack stack, @NotNull Level level, @NotNull Entity entity, int slot, boolean isHeld) {
 		super.inventoryTick(stack, level, entity, slot, isHeld);
-		if (!level.isClientSide && entity instanceof Player player) {
+		if (!level.isClientSide() && entity instanceof Player player) {
 			condense(stack, new PlayerMainInvWrapper(player.getInventory()));
 		}
 	}
@@ -172,7 +172,7 @@ public class GemEternalDensity extends ItemPE implements IAlchBagItem, IAlchChes
 	@Override
 	public InteractionResultHolder<ItemStack> use(Level level, Player player, @NotNull InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
-		if (!level.isClientSide) {
+		if (!level.isClientSide()) {
 			if (player.isSecondaryUseActive()) {
 				if (stack.getOrDefault(PEDataComponentTypes.ACTIVE.get(), false)) {
 					GemData oldData = stack.update(PEDataComponentTypes.GEM_DATA.get(), GemData.EMPTY, GemData::clearConsumed);
@@ -223,7 +223,7 @@ public class GemEternalDensity extends ItemPE implements IAlchBagItem, IAlchChes
 
 	@Override
 	public boolean updateInAlchChest(@NotNull Level level, @NotNull BlockPos pos, @NotNull ItemStack stack) {
-		if (!level.isClientSide && stack.getOrDefault(PEDataComponentTypes.ACTIVE.get(), false)) {
+		if (!level.isClientSide() && stack.getOrDefault(PEDataComponentTypes.ACTIVE.get(), false)) {
 			IItemHandler handler = WorldHelper.getItemHandler(level, pos, null);
 			return handler != null && condense(stack, handler);
 		}
@@ -232,7 +232,7 @@ public class GemEternalDensity extends ItemPE implements IAlchBagItem, IAlchChes
 
 	@Override
 	public boolean updateInAlchBag(@NotNull IItemHandler inv, @NotNull Player player, @NotNull ItemStack stack) {
-		return !player.level().isClientSide && condense(stack, inv);
+		return !player.level().isClientSide() && condense(stack, inv);
 	}
 
 	@Override

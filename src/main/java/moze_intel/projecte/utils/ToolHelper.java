@@ -24,7 +24,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -40,12 +40,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Shearable;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.animal.Sheep;
+import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.AxeItem;
@@ -72,7 +72,7 @@ import org.jetbrains.annotations.Nullable;
 
 public class ToolHelper {
 
-	private static final ResourceLocation CHARGE_MODIFIER_ID = PECore.rl("charge_modifier");
+	private static final Identifier CHARGE_MODIFIER_ID = PECore.rl("charge_modifier");
 
 	//Note: These all also do the check that super did before of making sure the entity is not spectating
 	private static final Predicate<Entity> SHEARABLE = entity -> !entity.isSpectator() && entity instanceof Shearable;
@@ -138,7 +138,7 @@ public class ToolHelper {
 		for (BlockPos pos : WorldHelper.getPositionsInBox(player.getBoundingBox().inflate(horizontalRadius, verticalRadius, horizontalRadius))) {
 			BlockState state = level.getBlockState(pos);
 			if (state.is(tag)) {
-				if (level.isClientSide) {
+				if (level.isClientSide()) {
 					return InteractionResult.SUCCESS;
 				}
 				//Ensure we are immutable so that changing blocks doesn't act weird
@@ -180,7 +180,7 @@ public class ToolHelper {
 			if (!level.isClientSide()) {
 				level.setBlock(pos, state.setValue(CampfireBlock.LIT, Boolean.FALSE), Block.UPDATE_ALL_IMMEDIATE);
 			}
-			return InteractionResult.sidedSuccess(level.isClientSide);
+			return InteractionResult.sidedSuccess(level.isClientSide());
 		}
 		return InteractionResult.PASS;
 	}
@@ -282,7 +282,7 @@ public class ToolHelper {
 		if (modifiedState == null) {
 			//Skip modifying the blocks if the one we clicked cannot be modified
 			return InteractionResult.PASS;
-		} else if (level.isClientSide) {
+		} else if (level.isClientSide()) {
 			return InteractionResult.SUCCESS;
 		}
 		//Process the block we interacted with initially and play the sound
@@ -334,7 +334,7 @@ public class ToolHelper {
 	 * Called by multiple tools' left click function. Charge has no effect. Free operation.
 	 */
 	public static void digBasedOnMode(ItemStack stack, Level level, BlockPos pos, LivingEntity living, RayTracePointer tracePointer, PickaxeMode mode) {
-		if (level.isClientSide || mode == PickaxeMode.STANDARD || ProjectEConfig.server.items.disableAllRadiusMining.get() || !(living instanceof Player player)) {
+		if (level.isClientSide() || mode == PickaxeMode.STANDARD || ProjectEConfig.server.items.disableAllRadiusMining.get() || !(living instanceof Player player)) {
 			return;
 		}
 		BlockHitResult result = tracePointer.rayTrace(level, player, ClipContext.Fluid.NONE);
@@ -388,7 +388,7 @@ public class ToolHelper {
 		for (BlockPos newPos : WorldHelper.getPositionsInBox(box)) {
 			BlockState state = level.getBlockState(newPos);
 			if (!state.isAir() && state.getDestroySpeed(level, newPos) != Block.INDESTRUCTIBLE && stack.isCorrectToolForDrops(state)) {
-				if (level.isClientSide) {
+				if (level.isClientSide()) {
 					return InteractionResult.SUCCESS;
 				}
 				//Ensure we are immutable so that changing blocks doesn't act weird
@@ -417,7 +417,7 @@ public class ToolHelper {
 	 * Attacks through armor. Charge affects damage. Free operation.
 	 */
 	public static void attackWithCharge(ItemStack stack, LivingEntity damaged, LivingEntity damager, float baseDmg) {
-		if (!(damager instanceof Player player) || damager.level().isClientSide) {
+		if (!(damager instanceof Player player) || damager.level().isClientSide()) {
 			return;
 		}
 		DamageSource dmg;
@@ -437,7 +437,7 @@ public class ToolHelper {
 	 */
 	public static void attackAOE(ItemStack stack, Player player, boolean slayAll, float minimumDamage, long emcCost, InteractionHand hand) {
 		Level level = player.level();
-		if (level.isClientSide) {
+		if (level.isClientSide()) {
 			return;
 		}
 		int charge = getCharge(stack);
@@ -478,7 +478,7 @@ public class ToolHelper {
 			BlockPos entityPosition = ent.blockPosition();
 			Shearable target = (Shearable) ent;
 			if (target.readyForShearing()) {
-				if (level.isClientSide) {
+				if (level.isClientSide()) {
 					return InteractionResult.SUCCESS;
 				}
 				if (ItemPE.consumeFuel(player, stack, emcCost, true)) {
@@ -490,12 +490,12 @@ public class ToolHelper {
 					break;
 				}
 			}
-			if (!level.isClientSide && Math.random() < 0.01) {
+			if (!level.isClientSide() && Math.random() < 0.01) {
 				Entity e = ent.getType().create(level);
 				if (e != null) {
 					e.setPos(ent.getX(), ent.getY(), ent.getZ());
 					if (e instanceof Mob mob) {
-						mob.finalizeSpawn((ServerLevel) level, level.getCurrentDifficultyAt(entityPosition), MobSpawnType.EVENT, null);
+						mob.finalizeSpawn((ServerLevel) level, level.getCurrentDifficultyAt(entityPosition), EntitySpawnReason.EVENT, null);
 					}
 					if (e instanceof Sheep sheep) {
 						sheep.setColor(DyeColor.byId(level.random.nextInt(16)));
@@ -550,10 +550,10 @@ public class ToolHelper {
 		}
 		List<ItemStack> drops = new ArrayList<>();
 		if (WorldHelper.harvestVein(level, player, stack, area, drops, data, stateChecker) > 0) {
-			if (!level.isClientSide) {
+			if (!level.isClientSide()) {
 				spawnDrops.drop(drops, level, dropPos);
 			}
-			return InteractionResult.sidedSuccess(level.isClientSide);
+			return InteractionResult.sidedSuccess(level.isClientSide());
 		}
 		return InteractionResult.PASS;
 	}

@@ -16,6 +16,8 @@ import moze_intel.projecte.gameObjs.items.ICapabilityAware;
 import moze_intel.projecte.gameObjs.registration.PEDeferredHolder;
 import moze_intel.projecte.gameObjs.registration.PEDeferredRegister;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import org.jetbrains.annotations.NotNull;
 
@@ -89,11 +91,11 @@ public class ItemDeferredRegister extends PEDeferredRegister<Item> {
 	}
 
 	public <ITEM extends Item> ItemRegistryObject<ITEM> registerTool(String name, Function<Item.Properties, ITEM> sup) {
-		return register(name, () -> sup.apply(new NoDurabilityItemProperties().stacksTo(1).fireResistant()));
+		return registerItem(name, id -> sup.apply(new NoDurabilityItemProperties().stacksTo(1).fireResistant().setId(ResourceKey.create(Registries.ITEM, id))));
 	}
 
 	public <ITEM extends Item> ItemRegistryObject<ITEM> register(String name, Function<Item.Properties, ITEM> sup, UnaryOperator<Item.Properties> propertyModifier) {
-		return register(name, () -> sup.apply(propertyModifier.apply(new Item.Properties())));
+		return registerItem(name, id -> sup.apply(propertyModifier.apply(new Item.Properties()).setId(ResourceKey.create(Registries.ITEM, id))));
 	}
 
 	@NotNull
@@ -101,6 +103,11 @@ public class ItemDeferredRegister extends PEDeferredRegister<Item> {
 	@SuppressWarnings("unchecked")
 	public <ITEM extends Item> ItemRegistryObject<ITEM> register(@NotNull String name, @NotNull Supplier<? extends ITEM> sup) {
 		return (ItemRegistryObject<ITEM>) super.register(name, sup);
+	}
+
+	@SuppressWarnings("unchecked")
+	private <ITEM extends Item> ItemRegistryObject<ITEM> registerItem(String name, Function<Identifier, ITEM> factory) {
+		return (ItemRegistryObject<ITEM>) super.register(name, factory);
 	}
 
 	private static class NoDurabilityItemProperties extends Item.Properties {

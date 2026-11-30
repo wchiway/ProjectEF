@@ -23,7 +23,7 @@ public class TransmutationTablet extends ItemPE {
 	@NotNull
 	@Override
 	public InteractionResultHolder<ItemStack> use(@NotNull Level level, @NotNull Player player, @NotNull InteractionHand hand) {
-		if (!level.isClientSide) {
+		if (!level.isClientSide()) {
 			OpenScreenHelper.openMenuWithData(player, new ContainerProvider(hand), buf -> {
 				buf.writeBoolean(true);
 				buf.writeEnum(hand);

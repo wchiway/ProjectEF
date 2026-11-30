@@ -31,7 +31,7 @@ public class EntityLensProjectile extends NoGravityThrowableProjectile {
 
 	@Override
 	protected void onInsideBlock(@NotNull BlockState state) {
-		if (!level().isClientSide && state.getFluidState().is(FluidTags.WATER)) {
+		if (!level().isClientSide() && state.getFluidState().is(FluidTags.WATER)) {
 			playSound(SoundEvents.GENERIC_BURN, 0.7F, 1.6F + (random.nextFloat() - random.nextFloat()) * 0.4F);
 			((ServerLevel) level()).sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY(), getZ(), 2, 0, 0, 0, 0);
 			discard();
@@ -41,7 +41,7 @@ public class EntityLensProjectile extends NoGravityThrowableProjectile {
 	@Override
 	protected void onHit(@NotNull HitResult result) {
 		super.onHit(result);
-		if (!level().isClientSide) {
+		if (!level().isClientSide()) {
 			WorldHelper.createNovaExplosion(level(), getOwner(), getX(), getY(), getZ(), charge.radius());
 		}
 	}

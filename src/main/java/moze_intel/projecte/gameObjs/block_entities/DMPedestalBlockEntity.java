@@ -33,7 +33,7 @@ public class DMPedestalBlockEntity extends EmcBlockEntity implements IDMPedestal
 		@Override
 		public void onContentsChanged(int slot) {
 			super.onContentsChanged(slot);
-			if (level != null && !level.isClientSide) {
+			if (level != null && !level.isClientSide()) {
 				//If an item got added via the item handler, then rerender the block
 				BlockState state = getBlockState();
 				level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_IMMEDIATE);

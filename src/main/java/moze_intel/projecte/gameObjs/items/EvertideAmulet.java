@@ -57,7 +57,7 @@ public class EvertideAmulet extends ItemPE implements IProjectileShooter, IPedes
 		}
 		Level level = ctx.getLevel();
 		BlockPos pos = ctx.getClickedPos();
-		if (!level.isClientSide && PlayerHelper.hasEditPermission(player, level, pos)) {
+		if (!level.isClientSide() && PlayerHelper.hasEditPermission(player, level, pos)) {
 			Direction sideHit = ctx.getClickedFace();
 			Storage<FluidVariant> fluidStorage = WorldHelper.getCapability(level, FluidStorage.SIDED, pos, sideHit);
 			if (fluidStorage != null) {
@@ -70,7 +70,7 @@ public class EvertideAmulet extends ItemPE implements IProjectileShooter, IPedes
 			WorldHelper.placeFluid(player, level, pos, sideHit, Fluids.WATER, !ProjectEConfig.server.items.opEvertide.get());
 			level.playSound(null, player.getX(), player.getY(), player.getZ(), PESoundEvents.WATER_MAGIC.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
 		}
-		return InteractionResult.sidedSuccess(level.isClientSide);
+		return InteractionResult.sidedSuccess(level.isClientSide());
 	}
 
 	@Override
@@ -98,7 +98,7 @@ public class EvertideAmulet extends ItemPE implements IProjectileShooter, IPedes
 	@Override
 	public <PEDESTAL extends BlockEntity & IDMPedestal> boolean updateInPedestal(@NotNull ItemStack stack, @NotNull Level level, @NotNull BlockPos pos,
 			@NotNull PEDESTAL pedestal) {
-		if (!level.isClientSide && ProjectEConfig.server.cooldown.pedestal.evertide.get() != -1) {
+		if (!level.isClientSide() && ProjectEConfig.server.cooldown.pedestal.evertide.get() != -1) {
 			if (pedestal.getActivityCooldown() == 0) {
 				if (level.getLevelData() instanceof ServerLevelData worldInfo) {
 					int i = (300 + level.random.nextInt(600)) * SharedConstants.TICKS_PER_SECOND;

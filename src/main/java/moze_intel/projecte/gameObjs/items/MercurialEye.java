@@ -82,7 +82,7 @@ public class MercurialEye extends ItemMode<MercurialEyeMode> implements IExtraFu
 	public InteractionResult useOn(UseOnContext ctx) {
 		ItemStack stack = ctx.getItemInHand();
 		Level level = ctx.getLevel();
-		return level.isClientSide ? InteractionResult.SUCCESS : formBlocks(stack, ctx.getPlayer(), ctx.getHand(), level, ctx.getClickedPos(), ctx.getClickedFace());
+		return level.isClientSide() ? InteractionResult.SUCCESS : formBlocks(stack, ctx.getPlayer(), ctx.getHand(), level, ctx.getClickedPos(), ctx.getClickedFace());
 	}
 
 	@NotNull
@@ -90,7 +90,7 @@ public class MercurialEye extends ItemMode<MercurialEyeMode> implements IExtraFu
 	public InteractionResultHolder<ItemStack> use(@NotNull Level level, Player player, @NotNull InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
 		if (getMode(stack) == MercurialEyeMode.CREATION) {
-			if (level.isClientSide) {
+			if (level.isClientSide()) {
 				return InteractionResultHolder.success(stack);
 			}
 			//I'm not sure why there has to be a one point offset to the X coordinate here, but it's pretty consistent in testing.

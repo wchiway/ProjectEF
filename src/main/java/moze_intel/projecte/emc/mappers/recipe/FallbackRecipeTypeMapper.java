@@ -1,7 +1,5 @@
 package moze_intel.projecte.emc.mappers.recipe;
 
-import java.util.Collection;
-import java.util.List;
 import moze_intel.projecte.api.mapper.collector.IMappingCollector;
 import moze_intel.projecte.api.mapper.recipe.INSSFakeGroupManager;
 import moze_intel.projecte.api.mapper.recipe.RecipeTypeMapper;
@@ -10,7 +8,6 @@ import moze_intel.projecte.config.PEConfigTranslations;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
 import net.minecraft.world.item.crafting.CraftingRecipe;
-import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -53,18 +50,5 @@ public class FallbackRecipeTypeMapper extends BaseRecipeTypeMapper {
 		return false;
 	}
 
-	@Override
-	protected Collection<Ingredient> getIngredients(Recipe<?> recipe) {
-		Collection<Ingredient> ingredients = super.getIngredients(recipe);
-		if (ingredients.isEmpty()) {
-			//If the extension of upgrade recipe doesn't override getIngredients (just like vanilla doesn't)
-			// grab the values from the recipe's object itself
-			if (recipe instanceof SmithingTransformRecipe transformRecipe) {
-				return List.of(transformRecipe.base, transformRecipe.addition, transformRecipe.template);
-			} else if (recipe instanceof SmithingTrimRecipe trimRecipe) {
-				return List.of(trimRecipe.base, trimRecipe.addition, trimRecipe.template);
-			}
-		}
-		return ingredients;
-	}
+	// Smithing recipes now expose their ingredients through placementInfo(), used by the base mapper.
 }

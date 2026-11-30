@@ -1,0 +1,21 @@
+// Isolated 26.1 fixture, independent of the disabled legacy JUnit source set.
+// Run with JBR25: gradlew -I src/test/port26-recipe-smoke.init.gradle runPort26RecipeSmoke --no-configuration-cache
+allprojects {
+    plugins.withId('java') {
+        def smokeClasses = layout.buildDirectory.dir('classes/port26RecipeSmoke')
+        def smokeCompile = tasks.register('compilePort26RecipeSmoke', JavaCompile) {
+            source files('src/main/java/moze_intel/projecte/emc/mappers/recipe/RecipeMappingHelper.java',
+                    'src/test/java/moze_intel/projecte/emc/RecipeMappingSmoke.java')
+            classpath = configurations.compileClasspath
+            destinationDirectory = smokeClasses
+            javaCompiler = javaToolchains.compilerFor(java.toolchain)
+            options.encoding = 'UTF-8'
+        }
+        tasks.register('runPort26RecipeSmoke', JavaExec) {
+            dependsOn smokeCompile
+            classpath = files(smokeClasses, configurations.runtimeClasspath)
+            mainClass = 'moze_intel.projecte.emc.RecipeMappingSmoke'
+            javaLauncher = javaToolchains.launcherFor(java.toolchain)
+        }
+    }
+}

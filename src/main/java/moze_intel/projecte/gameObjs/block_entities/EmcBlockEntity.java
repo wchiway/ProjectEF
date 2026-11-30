@@ -81,7 +81,7 @@ public abstract class EmcBlockEntity extends BaseEmcBlockEntity {
 			}
 			lastSave = time;
 		}
-		if (recheckComparators && !level.isClientSide) {
+		if (recheckComparators && !level.isClientSide()) {
 			updateComparators = true;
 		}
 	}
@@ -171,7 +171,7 @@ public abstract class EmcBlockEntity extends BaseEmcBlockEntity {
 
 		public void compact() {
 			if (needsCompacting) {
-				if (level != null && !level.isClientSide) {
+				if (level != null && !level.isClientSide()) {
 					empty = ItemHelper.compactInventory(this);
 				}
 				needsCompacting = false;
