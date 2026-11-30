@@ -4,16 +4,23 @@ import java.util.Objects;
 import moze_intel.projecte.api.capabilities.item.IModeChanger;
 import moze_intel.projecte.gameObjs.registries.PEDataComponentTypes;
 import moze_intel.projecte.utils.EMCHelper;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Range;
 
 public class ItemPE extends Item {
 
 	public ItemPE(Properties props) {
 		super(props);
+	}
+
+	/** Client effects formerly invoked by the client-side inventory tick. */
+	public void clientTick(ItemStack stack, Player player) {
 	}
 
 	private static <MODE> boolean modeMatches(IModeChanger<MODE> modeChanger, ItemStack oldStack, ItemStack newStack) {
@@ -86,7 +93,23 @@ public class ItemPE extends Item {
 		return true;
 	}
 
+	public static boolean hotBarOrOffHand(ItemStack stack, Entity entity, @Nullable EquipmentSlot slot) {
+		if (!(entity instanceof Player player)) {
+			return false;
+		}
+		if (slot == EquipmentSlot.OFFHAND && player.getOffhandItem() == stack) {
+			return true;
+		}
+		// Unselected hotbar stacks have no equipment slot in the 26.1 tick callback.
+		for (int index = 0; Inventory.isHotbarSlot(index); index++) {
+			if (player.getInventory().getItem(index) == stack) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	public static boolean hotBarOrOffHand(int slot) {
-		return slot < Inventory.getSelectionSize() || slot == Inventory.SLOT_OFFHAND;
+		return Inventory.isHotbarSlot(slot) || slot == Inventory.SLOT_OFFHAND;
 	}
 }

@@ -1,28 +1,37 @@
 package moze_intel.projecte.gameObjs.items.armor;
 
-import net.minecraft.core.Holder;
+import java.util.function.UnaryOperator;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.equipment.ArmorMaterial;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import org.jetbrains.annotations.NotNull;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.equipment.ArmorMaterial;
+import net.minecraft.world.item.equipment.ArmorType;
+import net.minecraft.world.item.equipment.Equippable;
 
-public abstract class PEArmor extends ArmorItem {
+public abstract class PEArmor extends Item {
 
-	protected PEArmor(Holder<ArmorMaterial> material, ArmorItem.Type armorPiece, Properties props) {
-		super(material, armorPiece, props);
+	protected final ArmorType type;
+
+	protected PEArmor(ArmorMaterial material, ArmorType armorPiece, Properties props) {
+		this(material, armorPiece, props, UnaryOperator.identity());
 	}
 
-	@Override
-	public int getEnchantmentValue() {
-		return 0;
-	}
-
-	@Override
-	public boolean isEnchantable(@NotNull ItemStack stack) {
-		return false;
+	protected PEArmor(ArmorMaterial material, ArmorType armorPiece, Properties props, UnaryOperator<ItemAttributeModifiers> attributes) {
+		super(props.stacksTo(1)
+				.attributes(attributes.apply(material.createAttributes(armorPiece)))
+				.component(DataComponents.EQUIPPABLE, Equippable.builder(armorPiece.getSlot())
+						.setEquipSound(material.equipSound())
+						.setAsset(material.assetId())
+						.build())
+				.repairable(material.repairIngredient())
+				//Avoid humanoidArmor's durability(0) and enchantable(0) for these non-damageable, non-enchantable items.
+				.component(DataComponents.MAX_DAMAGE, null)
+				.component(DataComponents.DAMAGE, null)
+				.component(DataComponents.ENCHANTABLE, null));
+		this.type = armorPiece;
 	}
 
 	/**
@@ -36,7 +45,7 @@ public abstract class PEArmor extends ArmorItem {
 	 * @apiNote A value of zero means that there is no special bonus blocking powers for that damage type, and the piece's base reduction will be get used instead by the
 	 * damage calculation event.
 	 */
-	public abstract float getMaxDamageAbsorb(ArmorItem.Type type, DamageSource source);
+	public abstract float getMaxDamageAbsorb(ArmorType type, DamageSource source);
 
 	public ReductionInfo getReductionInfo(DamageSource source) {
 		float maxDamageAbsorb = getMaxDamageAbsorb(type, source);
@@ -51,10 +60,10 @@ public abstract class PEArmor extends ArmorItem {
 	/**
 	 * Gets the overall effectiveness of a given slots piece.
 	 */
-	public float getPieceEffectiveness(ArmorItem.Type type) {
-		if (type == ArmorItem.Type.BOOTS || type == ArmorItem.Type.HELMET) {
+	public float getPieceEffectiveness(ArmorType type) {
+		if (type == ArmorType.BOOTS || type == ArmorType.HELMET) {
 			return 0.2F;
-		} else if (type == ArmorItem.Type.CHESTPLATE || type == ArmorItem.Type.LEGGINGS) {
+		} else if (type == ArmorType.CHESTPLATE || type == ArmorType.LEGGINGS) {
 			return 0.3F;
 		}
 		return 0;

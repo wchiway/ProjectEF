@@ -24,8 +24,9 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -40,6 +41,7 @@ import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.Vec3;
 import moze_intel.projecte.api.item_handlers.IItemHandler;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class BlackHoleBand extends PEToggleItem implements IAlchBagItem, IAlchChestItem, IPedestalItem, ICapabilityAware {
 
@@ -62,7 +64,7 @@ public class BlackHoleBand extends PEToggleItem implements IAlchBagItem, IAlchCh
 				if (sound.isPresent()) {
 					player.level().playSound(null, player.getX(), player.getY(), player.getZ(), sound.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
 				}
-				return InteractionResult.sidedSuccess(level.isClientSide());
+				return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
 			}
 		}
 		return InteractionResult.PASS;
@@ -70,21 +72,33 @@ public class BlackHoleBand extends PEToggleItem implements IAlchBagItem, IAlchCh
 
 	@NotNull
 	@Override
-	public InteractionResultHolder<ItemStack> use(@NotNull Level level, @NotNull Player player, @NotNull InteractionHand hand) {
+	public InteractionResult use(@NotNull Level level, @NotNull Player player, @NotNull InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
 		InteractionResult result = tryPickupFluid(level, player, stack);
 		if (!result.consumesAction() && changeMode(player, stack, hand)) {
-			result = InteractionResult.sidedSuccess(level.isClientSide());
+			result = level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
 		}
 		return ItemHelper.actionResultFromType(result, stack);
 	}
 
 	@Override
-	public void inventoryTick(@NotNull ItemStack stack, @NotNull Level level, @NotNull Entity entity, int slot, boolean isHeld) {
-		super.inventoryTick(stack, level, entity, slot, isHeld);
-		if (entity instanceof Player player && stack.getOrDefault(PEDataComponentTypes.ACTIVE.get(), false)) {
+	public void inventoryTick(@NotNull ItemStack stack, @NotNull ServerLevel level, @NotNull Entity entity, @Nullable EquipmentSlot slot) {
+		super.inventoryTick(stack, level, entity, slot);
+		if (entity instanceof Player player) {
+			gravitateNearbyItems(stack, player);
+		}
+	}
+
+	@Override
+	public void clientTick(ItemStack stack, Player player) {
+		gravitateNearbyItems(stack, player);
+	}
+
+	private void gravitateNearbyItems(ItemStack stack, Player player) {
+		if (stack.getOrDefault(PEDataComponentTypes.ACTIVE.get(), false)) {
+			Level level = player.level();
 			for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(7))) {
-				if (ItemHelper.simulateFit(player.getInventory().items, item.getItem()) < item.getItem().getCount()) {
+				if (ItemHelper.simulateFit(player.getInventory().getNonEquipmentItems(), item.getItem()) < item.getItem().getCount()) {
 					WorldHelper.gravitateEntityTowards(item, player.position());
 				}
 			}

@@ -148,7 +148,7 @@ public class ToolHelper {
 						drops.addAll(Block.getDrops(state, (ServerLevel) level, pos, WorldHelper.getBlockEntity(level, pos), player, stack));
 						level.removeBlock(pos, false);
 						hasAction = true;
-						if (level.random.nextInt(5) == 0) {
+						if (level.getRandom().nextInt(5) == 0) {
 							((ServerLevel) level).sendParticles(ParticleTypes.LARGE_SMOKE, pos.getX(), pos.getY(), pos.getZ(), 2, 0, 0, 0, 0);
 						}
 					} else {
@@ -180,7 +180,7 @@ public class ToolHelper {
 			if (!level.isClientSide()) {
 				level.setBlock(pos, state.setValue(CampfireBlock.LIT, Boolean.FALSE), Block.UPDATE_ALL_IMMEDIATE);
 			}
-			return InteractionResult.sidedSuccess(level.isClientSide());
+			return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER;
 		}
 		return InteractionResult.PASS;
 	}
@@ -341,7 +341,7 @@ public class ToolHelper {
 		//Vanilla removes the original block before ItemStack#mineBlock is invoked, so a second ray trace
 		//cannot be required to hit pos. It will normally hit the block behind it; fall back to the
 		//opposite of the player's look direction when there is no block behind the original target.
-		Direction sideHit = result.getType() == Type.MISS ? Direction.getNearest(player.getLookAngle()).getOpposite() : result.getDirection();
+		Direction sideHit = result.getType() == Type.MISS ? Direction.getApproximateNearest(player.getLookAngle()).getOpposite() : result.getDirection();
 		List<ItemStack> drops = new ArrayList<>();
 		for (BlockPos digPos : getTargets(pos, player, sideHit, mode)) {
 			BlockState state = level.getBlockState(digPos);
@@ -482,7 +482,7 @@ public class ToolHelper {
 					return InteractionResult.SUCCESS;
 				}
 				if (ItemPE.consumeFuel(player, stack, emcCost, true)) {
-					target.shear(SoundSource.PLAYERS);
+					target.shear((ServerLevel) level, SoundSource.PLAYERS, stack);
 					ent.gameEvent(GameEvent.SHEAR, player);
 					hasAction = true;
 				} else {
@@ -491,14 +491,14 @@ public class ToolHelper {
 				}
 			}
 			if (!level.isClientSide() && Math.random() < 0.01) {
-				Entity e = ent.getType().create(level);
+				Entity e = ent.getType().create(level, EntitySpawnReason.EVENT);
 				if (e != null) {
 					e.setPos(ent.getX(), ent.getY(), ent.getZ());
 					if (e instanceof Mob mob) {
-						mob.finalizeSpawn((ServerLevel) level, level.getCurrentDifficultyAt(entityPosition), EntitySpawnReason.EVENT, null);
+						mob.finalizeSpawn((ServerLevel) level, ((ServerLevel) level).getCurrentDifficultyAt(entityPosition), EntitySpawnReason.EVENT, null);
 					}
 					if (e instanceof Sheep sheep) {
-						sheep.setColor(DyeColor.byId(level.random.nextInt(16)));
+						sheep.setColor(DyeColor.byId(level.getRandom().nextInt(16)));
 					}
 					if (e instanceof AgeableMob mob) {
 						mob.setAge(AgeableMob.BABY_START_AGE);
@@ -553,7 +553,7 @@ public class ToolHelper {
 			if (!level.isClientSide()) {
 				spawnDrops.drop(drops, level, dropPos);
 			}
-			return InteractionResult.sidedSuccess(level.isClientSide());
+			return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER;
 		}
 		return InteractionResult.PASS;
 	}
@@ -631,7 +631,7 @@ public class ToolHelper {
 			//Note: This may not be the most optimal way of checking this, but it gives a decent enough estimate of it
 			//TODO: Do we want to try and come up with a better tag or check for if it is a replaceable plant?
 			if (aboveState.is(PETags.Blocks.FARMING_OVERRIDE) || aboveState.canBeReplaced() && aboveState.is(BlockTags.REPLACEABLE_BY_TREES)) {
-				return aboveState.getFluidState().isEmpty() && !aboveState.isSolidRender(level, abovePos);
+				return aboveState.getFluidState().isEmpty() && !aboveState.isSolidRender();
 			}
 			return false;
 		}

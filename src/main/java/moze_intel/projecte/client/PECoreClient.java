@@ -44,7 +44,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRe
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.renderer.entity.TippableArrowRenderer;
 import net.minecraft.client.renderer.entity.TntRenderer;
@@ -67,6 +66,8 @@ public class PECoreClient implements ClientModInitializer {
 		registerScreens();
 		registerKeybindings();
 		EMCManagerClient.register();
+		ArmorClientTicks.register();
+		InventoryClientTicks.register();
 		registerOverlays();
 		registerRenderers();
 		addLayers();
@@ -80,7 +81,7 @@ public class PECoreClient implements ClientModInitializer {
 		});
 
 		ItemTooltipCallback.EVENT.register((stack, tooltipContext, tooltipFlag, lines) ->
-				ToolTipEvent.onTooltip(lines, stack, Minecraft.getInstance().player, Screen.hasShiftDown()));
+				ToolTipEvent.onTooltip(lines, stack, Minecraft.getInstance().player, Minecraft.getInstance().hasShiftDown()));
 
 		//Left clicking into empty air with the archangel smite fires a volley, handled server side through the existing packet
 		ClientPreAttackCallback.EVENT.register((client, player, clickCount) -> {

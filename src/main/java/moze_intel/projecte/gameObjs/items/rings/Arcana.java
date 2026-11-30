@@ -1,12 +1,10 @@
 package moze_intel.projecte.gameObjs.items.rings;
 
-import com.google.common.base.Suppliers;
 import com.mojang.serialization.Codec;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.IntFunction;
-import java.util.function.Supplier;
 import moze_intel.projecte.PECore;
 import moze_intel.projecte.api.capabilities.item.IExtraFunction;
 import moze_intel.projecte.api.capabilities.item.IProjectileShooter;
@@ -39,24 +37,25 @@ import net.minecraft.util.ByIdMap;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.ItemAttributeModifiers;
+import java.util.function.Consumer;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class Arcana extends ItemPE implements IItemMode<ArcanaMode>, IFireProtector, IExtraFunction, IProjectileShooter, ICapabilityAware {
-
-	private final Supplier<ItemAttributeModifiers> defaultModifiers;
 
 	public Arcana(Properties props) {
 		super(props.component(PEDataComponentTypes.ACTIVE.get(), false)
@@ -65,17 +64,7 @@ public class Arcana extends ItemPE implements IItemMode<ArcanaMode>, IFireProtec
 		);
 		//Vanilla has no creative-flight attribute. Arcana's flight is granted by InternalAbilities.shouldPlayerFly,
 		// which polls the hotbar, offhand, and Trinkets slots via PlayerHelper.checkHotbarCurios.
-		this.defaultModifiers = Suppliers.memoize(() -> ItemAttributeModifiers.builder().build());
 	}
-
-	@NotNull
-	@Override
-	@Deprecated
-	public ItemAttributeModifiers getDefaultAttributeModifiers() {
-		return this.defaultModifiers.get();
-	}
-
-	@NotNull
 
 	private void tick(ItemStack stack, Level level, ServerPlayer player) {
 		if (stack.getOrDefault(PEDataComponentTypes.ACTIVE.get(), false)) {
@@ -89,31 +78,31 @@ public class Arcana extends ItemPE implements IItemMode<ArcanaMode>, IFireProtec
 	}
 
 	@Override
-	public void inventoryTick(@NotNull ItemStack stack, @NotNull Level level, @NotNull Entity entity, int slot, boolean isHeld) {
-		super.inventoryTick(stack, level, entity, slot, isHeld);
-		if (!level.isClientSide() && hotBarOrOffHand(slot) && entity instanceof ServerPlayer player) {
+	public void inventoryTick(@NotNull ItemStack stack, @NotNull ServerLevel level, @NotNull Entity entity, @Nullable EquipmentSlot slot) {
+		super.inventoryTick(stack, level, entity, slot);
+		if (hotBarOrOffHand(stack, entity, slot) && entity instanceof ServerPlayer player) {
 			tick(stack, level, player);
 		}
 	}
 
 	@Override
-	public void appendHoverText(@NotNull ItemStack stack, @NotNull Item.TooltipContext context, @NotNull List<Component> tooltip, @NotNull TooltipFlag flags) {
-		super.appendHoverText(stack, context, tooltip, flags);
+	public void appendHoverText(@NotNull ItemStack stack, @NotNull Item.TooltipContext context, @NotNull TooltipDisplay display, @NotNull Consumer<Component> tooltip, @NotNull TooltipFlag flags) {
+		super.appendHoverText(stack, context, display, tooltip, flags);
 		if (stack.getOrDefault(PEDataComponentTypes.ACTIVE.get(), false)) {
-			tooltip.add(getToolTip(stack));
+			tooltip.accept(getToolTip(stack));
 		} else {
-			tooltip.add(PELang.TOOLTIP_ARCANA_INACTIVE.translateColored(ChatFormatting.RED));
+			tooltip.accept(PELang.TOOLTIP_ARCANA_INACTIVE.translateColored(ChatFormatting.RED));
 		}
 	}
 
 	@NotNull
 	@Override
-	public InteractionResultHolder<ItemStack> use(@NotNull Level level, @NotNull Player player, @NotNull InteractionHand hand) {
+	public InteractionResult use(@NotNull Level level, @NotNull Player player, @NotNull InteractionHand hand) {
 		if (!level.isClientSide()) {
 			ItemStack stack = player.getItemInHand(hand);
 			stack.update(PEDataComponentTypes.ACTIVE.get(), false, active -> !active);
 		}
-		return InteractionResultHolder.success(player.getItemInHand(hand));
+		return InteractionResult.SUCCESS.heldItemTransformedTo(player.getItemInHand(hand));
 	}
 
 	@NotNull
@@ -163,7 +152,7 @@ public class Arcana extends ItemPE implements IItemMode<ArcanaMode>, IFireProtec
 		Projectile projectile = switch (getMode(stack)) {
 			case ZERO -> {
 				sound = SoundEvents.SNOWBALL_THROW;
-				yield new Snowball(level, player);
+				yield new Snowball(level, player, ItemStack.EMPTY);
 			}
 			case IGNITION -> {
 				sound = PESoundEvents.POWER.get();

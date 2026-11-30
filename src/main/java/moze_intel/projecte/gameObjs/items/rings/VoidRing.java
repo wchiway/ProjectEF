@@ -13,7 +13,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemCooldowns;
 import net.minecraft.world.item.ItemStack;
@@ -23,6 +25,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult.Type;
 import moze_intel.projecte.api.item_handlers.IItemHandler;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class VoidRing extends GemEternalDensity implements IPedestalItem, IExtraFunction {
 
@@ -31,9 +34,14 @@ public class VoidRing extends GemEternalDensity implements IPedestalItem, IExtra
 	}
 
 	@Override
-	public void inventoryTick(@NotNull ItemStack stack, @NotNull Level level, @NotNull Entity entity, int slot, boolean isHeld) {
-		super.inventoryTick(stack, level, entity, slot, isHeld);
-		PEItems.BLACK_HOLE_BAND.get().inventoryTick(stack, level, entity, slot, isHeld);
+	public void inventoryTick(@NotNull ItemStack stack, @NotNull ServerLevel level, @NotNull Entity entity, @Nullable EquipmentSlot slot) {
+		super.inventoryTick(stack, level, entity, slot);
+		PEItems.BLACK_HOLE_BAND.get().inventoryTick(stack, level, entity, slot);
+	}
+
+	@Override
+	public void clientTick(ItemStack stack, Player player) {
+		PEItems.BLACK_HOLE_BAND.get().clientTick(stack, player);
 	}
 
 	@Override
@@ -51,7 +59,7 @@ public class VoidRing extends GemEternalDensity implements IPedestalItem, IExtra
 	@Override
 	public boolean doExtraFunction(@NotNull Player player, @NotNull ItemStack stack, InteractionHand hand) {
 		ItemCooldowns cooldowns = player.getCooldowns();
-		if (cooldowns.isOnCooldown(this)) {
+		if (cooldowns.isOnCooldown(stack)) {
 			return false;
 		}
 		BlockHitResult lookingAt = PlayerHelper.getBlockLookingAt(player, 64);
@@ -67,7 +75,7 @@ public class VoidRing extends GemEternalDensity implements IPedestalItem, IExtra
 		player.resetFallDistance();
 		player.teleportTo(c.getX() + 0.5, c.getY(), c.getZ() + 0.5);
 		player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1, 1);
-		cooldowns.addCooldown(this, SharedConstants.TICKS_PER_SECOND / 2);
+		cooldowns.addCooldown(stack, SharedConstants.TICKS_PER_SECOND / 2);
 		return true;
 	}
 

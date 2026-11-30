@@ -25,6 +25,8 @@ public class PETags {
 
 		public static final TagKey<Item> ALCHEMICAL_BAGS = tag("alchemical_bags");
 		public static final TagKey<Item> KLEIN_STARS = tag("klein_stars");
+		// Intentionally empty: matter tools have no repair ingredient.
+		public static final TagKey<Item> REPAIRS_MATTER_TOOLS = tag("repairs_matter_tools");
 		public static final TagKey<Item> COLLECTORS = tag("collectors");
 		public static final TagKey<Item> RELAYS = tag("relays");
 		public static final TagKey<Item> MATTER_FURNACES = tag("matter_furnaces");

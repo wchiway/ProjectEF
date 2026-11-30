@@ -24,17 +24,12 @@ public class PEAxe extends AxeItem implements IItemCharge, IBarHelper {
 	private final int numCharges;
 
 	public PEAxe(IMatterType matterType, int numCharges, Properties props) {
-		super(matterType, props.attributes(createAttributes(matterType, 5, -3))
+		super(matterType.getToolMaterial(), 5, -3, props
 				.component(PEDataComponentTypes.CHARGE.get(), 0)
 				.component(PEDataComponentTypes.STORED_EMC.get(), 0L)
 		);
 		this.matterType = matterType;
 		this.numCharges = numCharges;
-	}
-
-	@Override
-	public boolean isEnchantable(@NotNull ItemStack stack) {
-		return false;
 	}
 
 	@Override

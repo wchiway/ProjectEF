@@ -41,6 +41,7 @@ public class PELangProvider extends BaseLanguageProvider {
 		addTransmutation();
 		//Misc stuff
 		add(PELang.PROJECTE, PECore.MODNAME);
+		add("key.category.projecte.projecte", PECore.MODNAME);
 		add(PELang.PACK_DESCRIPTION, "Resources used for " + PECore.MODNAME);
 		addModInfo(PECore.MODNAME, "A complete rewrite of EE2 for modern Minecraft versions.");
 		add(PELang.SECONDS, "%1$s seconds");

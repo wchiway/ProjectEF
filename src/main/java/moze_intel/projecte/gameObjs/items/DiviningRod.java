@@ -7,6 +7,7 @@ import it.unimi.dsi.fastutil.longs.LongComparators;
 import it.unimi.dsi.fastutil.longs.LongList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 import java.util.function.IntFunction;
 import moze_intel.projecte.api.proxy.IEMCProxy;
 import moze_intel.projecte.gameObjs.items.DiviningRod.DiviningMode;
@@ -28,9 +29,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -62,7 +64,7 @@ public class DiviningRod extends ItemPE implements IItemMode<DiviningMode> {
 		int numBlocks = 0;
 		int depth = getDepthFromMode(ctx.getItemInHand());
 		//Lazily retrieve the values for the furnace recipes
-		List<RecipeHolder<SmeltingRecipe>> furnaceRecipes = null;
+		List<RecipeHolder<?>> furnaceRecipes = null;
 		for (BlockPos digPos : WorldHelper.getPositionsInBox(WorldHelper.getDeepBox(ctx.getClickedPos(), ctx.getClickedFace(), depth))) {
 			BlockState state = level.getBlockState(digPos);
 			if (state.isAir()) {
@@ -76,12 +78,15 @@ public class DiviningRod extends ItemPE implements IItemMode<DiviningMode> {
 			long blockEmc = IEMCProxy.INSTANCE.getValue(blockStack);
 			if (blockEmc == 0) {
 				if (furnaceRecipes == null) {//Lazily init the list of furnace recipes
-					furnaceRecipes = level.getRecipeManager().getAllRecipesFor(RecipeType.SMELTING);
+					furnaceRecipes = ((ServerLevel) level).getServer().getRecipeManager().getRecipes().stream()
+							.filter(holder -> holder.value() instanceof SmeltingRecipe)
+							.toList();
 				}
-				for (RecipeHolder<SmeltingRecipe> furnaceRecipeHolder : furnaceRecipes) {
-					SmeltingRecipe furnaceRecipe = furnaceRecipeHolder.value();
-					if (furnaceRecipe.getIngredients().getFirst().test(blockStack)) {
-						long currentValue = IEMCProxy.INSTANCE.getValue(furnaceRecipe.getResultItem(level.registryAccess()));
+				for (RecipeHolder<?> furnaceRecipeHolder : furnaceRecipes) {
+					SmeltingRecipe furnaceRecipe = (SmeltingRecipe) furnaceRecipeHolder.value();
+					if (furnaceRecipe.input().test(blockStack)) {
+						ItemStack result = furnaceRecipe.assemble(new SingleRecipeInput(blockStack));
+						long currentValue = IEMCProxy.INSTANCE.getValue(result);
 						if (currentValue != 0) {
 							if (!emcValues.contains(currentValue)) {
 								emcValues.add(currentValue);
@@ -129,9 +134,9 @@ public class DiviningRod extends ItemPE implements IItemMode<DiviningMode> {
 	}
 
 	@Override
-	public void appendHoverText(@NotNull ItemStack stack, @NotNull Item.TooltipContext context, @NotNull List<Component> tooltip, @NotNull TooltipFlag flags) {
-		super.appendHoverText(stack, context, tooltip, flags);
-		tooltip.add(getToolTip(stack));
+	public void appendHoverText(@NotNull ItemStack stack, @NotNull Item.TooltipContext context, @NotNull TooltipDisplay display, @NotNull Consumer<Component> tooltip, @NotNull TooltipFlag flags) {
+		super.appendHoverText(stack, context, display, tooltip, flags);
+		tooltip.accept(getToolTip(stack));
 	}
 
 	@Override

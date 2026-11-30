@@ -2,23 +2,25 @@ package moze_intel.projecte.utils;
 
 import com.google.common.collect.ImmutableMap;
 import com.mojang.blaze3d.platform.InputConstants;
+import moze_intel.projecte.PECore;
 import moze_intel.projecte.network.PENetwork;
 import moze_intel.projecte.network.packets.to_server.KeyPressPKT;
-import moze_intel.projecte.utils.text.PELang;
 import moze_intel.projecte.utils.text.TextComponentUtil;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
 public class ClientKeyHelper {
 
+	public static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(PECore.rl("projecte"));
+
 	private static ImmutableMap<PEKeybind, KeyMapping> peToMc = ImmutableMap.of();
 
 	/**
 	 * Called by client mod initializer (stage 4) to register all ProjectEF key bindings.
-	 * Uses Fabric KeyBindingHelper instead of NeoForge RegisterKeyMappingsEvent.
+	 * Uses Fabric KeyMappingHelper instead of NeoForge RegisterKeyMappingsEvent.
 	 * KeyConflictContext and KeyModifier have been dropped — now uses pure vanilla KeyMapping.
 	 */
 	public static void registerKeyBindings() {
@@ -41,7 +43,7 @@ public class ClientKeyHelper {
 
 	private static KeyMapping registerKeyBinding(PEKeybind keyBind, int keyCode) {
 		KeyMapping keyMapping = new PEKeyMapping(keyBind, keyCode);
-		KeyBindingHelper.registerKeyBinding(keyMapping);
+		KeyMappingHelper.registerKeyMapping(keyMapping);
 		return keyMapping;
 	}
 
@@ -60,7 +62,7 @@ public class ClientKeyHelper {
 		private boolean lastState;
 
 		PEKeyMapping(PEKeybind keybind, int keyCode) {
-			super(keybind.getTranslationKey(), InputConstants.Type.KEYSYM, keyCode, PELang.PROJECTE.getTranslationKey());
+			super(keybind.getTranslationKey(), InputConstants.Type.KEYSYM, keyCode, CATEGORY);
 			this.keybind = keybind;
 		}
 
@@ -70,7 +72,7 @@ public class ClientKeyHelper {
 			boolean state = isDown();
 			if (state != lastState) {
 				if (state) {
-					PEKeybind pressed = keybind == PEKeybind.BOOTS_TOGGLE && Screen.hasShiftDown() ? PEKeybind.HELMET_TOGGLE : keybind;
+					PEKeybind pressed = keybind == PEKeybind.BOOTS_TOGGLE && Minecraft.getInstance().hasShiftDown() ? PEKeybind.HELMET_TOGGLE : keybind;
 					PENetwork.sendToServer(new KeyPressPKT(pressed));
 				}
 				lastState = state;

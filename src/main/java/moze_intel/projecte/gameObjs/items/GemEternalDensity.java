@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 import java.util.function.IntFunction;
 import moze_intel.projecte.utils.OpenScreenHelper;
 import moze_intel.projecte.api.capabilities.item.IAlchBagItem;
@@ -18,6 +19,7 @@ import moze_intel.projecte.gameObjs.registries.PEItems;
 import moze_intel.projecte.integration.IntegrationHelper;
 import moze_intel.projecte.utils.ClientKeyHelper;
 import moze_intel.projecte.utils.PEKeybind;
+import moze_intel.projecte.utils.ItemHelper;
 import moze_intel.projecte.utils.WorldHelper;
 import moze_intel.projecte.utils.text.ILangEntry;
 import moze_intel.projecte.utils.text.PELang;
@@ -27,12 +29,14 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -40,6 +44,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.Level;
 import moze_intel.projecte.api.item_handlers.IItemHandler;
@@ -59,9 +64,8 @@ public class GemEternalDensity extends ItemPE implements IAlchBagItem, IAlchChes
 	}
 
 	@Override
-	public void inventoryTick(@NotNull ItemStack stack, @NotNull Level level, @NotNull Entity entity, int slot, boolean isHeld) {
-		super.inventoryTick(stack, level, entity, slot, isHeld);
-		if (!level.isClientSide() && entity instanceof Player player) {
+	public void inventoryTick(@NotNull ItemStack stack, @NotNull ServerLevel level, @NotNull Entity entity, EquipmentSlot slot) {
+		if (entity instanceof Player player) {
 			condense(stack, new PlayerMainInvWrapper(player.getInventory()));
 		}
 	}
@@ -170,7 +174,7 @@ public class GemEternalDensity extends ItemPE implements IAlchBagItem, IAlchChes
 
 	@NotNull
 	@Override
-	public InteractionResultHolder<ItemStack> use(Level level, Player player, @NotNull InteractionHand hand) {
+	public InteractionResult use(Level level, Player player, @NotNull InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
 		if (!level.isClientSide()) {
 			if (player.isSecondaryUseActive()) {
@@ -185,14 +189,14 @@ public class GemEternalDensity extends ItemPE implements IAlchBagItem, IAlchChes
 					stack.set(PEDataComponentTypes.ACTIVE.get(), true);
 				}
 			} else {
-				int selected = player.getInventory().selected;
+				int selected = player.getInventory().getSelectedSlot();
 				OpenScreenHelper.openMenuWithData(player, new ContainerProvider(hand, selected), buf -> {
 					buf.writeEnum(hand);
 					buf.writeByte(selected);
 				});
 			}
 		}
-		return InteractionResultHolder.success(stack);
+		return ItemHelper.actionResultFromType(InteractionResult.SUCCESS, stack);
 	}
 
 	@Override
@@ -211,14 +215,14 @@ public class GemEternalDensity extends ItemPE implements IAlchBagItem, IAlchChes
 	}
 
 	@Override
-	public void appendHoverText(@NotNull ItemStack stack, @NotNull Item.TooltipContext context, @NotNull List<Component> tooltip, @NotNull TooltipFlag flags) {
-		super.appendHoverText(stack, context, tooltip, flags);
+	public void appendHoverText(@NotNull ItemStack stack, @NotNull Item.TooltipContext context, @NotNull TooltipDisplay display, @NotNull Consumer<Component> tooltip, @NotNull TooltipFlag flags) {
+		super.appendHoverText(stack, context, display, tooltip, flags);
 		Component interact = Component.keybind("key.use");
-		tooltip.add(PELang.TOOLTIP_GEM_DENSITY_1.translate());
-		tooltip.add(PELang.TOOLTIP_GEM_DENSITY_2.translate(getMode(stack)));
-		tooltip.add(PELang.TOOLTIP_GEM_DENSITY_3.translate(ClientKeyHelper.getKeyName(PEKeybind.MODE)));
-		tooltip.add(PELang.TOOLTIP_GEM_DENSITY_4.translate(interact));
-		tooltip.add(PELang.TOOLTIP_GEM_DENSITY_5.translate(Component.keybind("key.sneak"), interact));
+		tooltip.accept(PELang.TOOLTIP_GEM_DENSITY_1.translate());
+		tooltip.accept(PELang.TOOLTIP_GEM_DENSITY_2.translate(getMode(stack)));
+		tooltip.accept(PELang.TOOLTIP_GEM_DENSITY_3.translate(ClientKeyHelper.getKeyName(PEKeybind.MODE)));
+		tooltip.accept(PELang.TOOLTIP_GEM_DENSITY_4.translate(interact));
+		tooltip.accept(PELang.TOOLTIP_GEM_DENSITY_5.translate(Component.keybind("key.sneak"), interact));
 	}
 
 	@Override
@@ -246,7 +250,7 @@ public class GemEternalDensity extends ItemPE implements IAlchBagItem, IAlchChes
 		@Override
 		public AbstractContainerMenu createMenu(int windowId, @NotNull Inventory playerInventory, @NotNull Player player) {
 			if (PEHandContainer.getStack(playerInventory, hand, selected).getItem() instanceof GemEternalDensity) {
-				return new EternalDensityContainer(windowId, playerInventory, hand, playerInventory.selected);
+				return new EternalDensityContainer(windowId, playerInventory, hand, playerInventory.getSelectedSlot());
 			}
 			return null;
 		}

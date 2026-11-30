@@ -16,13 +16,12 @@ import org.jetbrains.annotations.NotNull;
 public class PEHammer extends PETool implements IHasConditionalAttributes {
 
 	public PEHammer(IMatterType matterType, int numCharges, Properties props) {
-		super(matterType, PETags.Blocks.MINEABLE_WITH_PE_HAMMER, numCharges, props.attributes(createAttributes(matterType, 10, -3)));
+		super(matterType, PETags.Blocks.MINEABLE_WITH_PE_HAMMER, numCharges, 10, -3, props);
 	}
 
 	@Override
-	public boolean hurtEnemy(@NotNull ItemStack stack, @NotNull LivingEntity damaged, @NotNull LivingEntity damager) {
+	public void hurtEnemy(@NotNull ItemStack stack, @NotNull LivingEntity damaged, @NotNull LivingEntity damager) {
 		ToolHelper.attackWithCharge(stack, damaged, damager, 1.0F);
-		return true;
 	}
 
 	@Override

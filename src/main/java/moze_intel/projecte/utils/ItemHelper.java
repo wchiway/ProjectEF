@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -23,13 +22,8 @@ public final class ItemHelper {
 	/**
 	 * Gets an ActionResult based on a type
 	 */
-	public static InteractionResultHolder<ItemStack> actionResultFromType(InteractionResult type, ItemStack stack) {
-		return switch (type) {
-			case SUCCESS -> InteractionResultHolder.success(stack);
-			case CONSUME -> InteractionResultHolder.consume(stack);
-			case FAIL -> InteractionResultHolder.fail(stack);
-			default -> InteractionResultHolder.pass(stack);
-		};
+	public static InteractionResult actionResultFromType(InteractionResult type, ItemStack stack) {
+		return type instanceof InteractionResult.Success success ? success.heldItemTransformedTo(stack) : type;
 	}
 
 	/**

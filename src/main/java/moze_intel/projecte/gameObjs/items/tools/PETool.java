@@ -6,28 +6,24 @@ import moze_intel.projecte.gameObjs.items.IBarHelper;
 import moze_intel.projecte.gameObjs.registries.PEDataComponentTypes;
 import moze_intel.projecte.utils.ToolHelper;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.DiggerItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 
-public abstract class PETool extends DiggerItem implements IItemCharge, IBarHelper {
+public abstract class PETool extends Item implements IItemCharge, IBarHelper {
 
 	protected final IMatterType matterType;
 	private final int numCharges;
 
-	public PETool(IMatterType matterType, TagKey<Block> blocks, int numCharges, Properties props) {
-		super(matterType, blocks, props.component(PEDataComponentTypes.CHARGE.get(), 0)
+	public PETool(IMatterType matterType, TagKey<Block> blocks, int numCharges, float attackDamage, float attackSpeed, Properties props) {
+		super(props.tool(matterType.getToolMaterial(), blocks, attackDamage, attackSpeed, 0)
+				.component(PEDataComponentTypes.CHARGE.get(), 0)
 				.component(PEDataComponentTypes.STORED_EMC.get(), 0L)
 		);
 		this.matterType = matterType;
 		this.numCharges = numCharges;
-	}
-
-	@Override
-	public int getEnchantmentValue() {
-		return 0;
 	}
 
 	@Override

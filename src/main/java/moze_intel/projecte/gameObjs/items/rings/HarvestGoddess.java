@@ -20,6 +20,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BoneMealItem;
@@ -36,6 +37,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class HarvestGoddess extends PEToggleItem implements IPedestalItem {
 
@@ -46,9 +48,9 @@ public class HarvestGoddess extends PEToggleItem implements IPedestalItem {
 	}
 
 	@Override
-	public void inventoryTick(@NotNull ItemStack stack, @NotNull Level level, @NotNull Entity entity, int slot, boolean isHeld) {
-		super.inventoryTick(stack, level, entity, slot, isHeld);
-		if (level.isClientSide() || !hotBarOrOffHand(slot) || !(entity instanceof Player player)) {
+	public void inventoryTick(@NotNull ItemStack stack, @NotNull ServerLevel level, @NotNull Entity entity, @Nullable EquipmentSlot slot) {
+		super.inventoryTick(stack, level, entity, slot);
+		if (level.isClientSide() || !hotBarOrOffHand(stack, entity, slot) || !(entity instanceof Player player)) {
 			return;
 		}
 		if (stack.getOrDefault(PEDataComponentTypes.ACTIVE.get(), false)) {
@@ -74,7 +76,7 @@ public class HarvestGoddess extends PEToggleItem implements IPedestalItem {
 			return InteractionResult.FAIL;
 		}
 		if (ctx.isSecondaryUseActive()) {
-			for (ItemStack stack : player.getInventory().items) {
+			for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
 				if (stack.is(Items.BONE_MEAL)) {
 					InteractionResult result = useBoneMeal(level, pos, side, player, stack);
 					if (result != InteractionResult.PASS) {
@@ -101,8 +103,8 @@ public class HarvestGoddess extends PEToggleItem implements IPedestalItem {
 				wasSuccessful = true;
 				if (level instanceof ServerLevel serverLevel) {
 					//Note: We mirror vanilla only checking isBonemealSuccess on the server side
-					if (growable.isBonemealSuccess(level, level.random, currentPos, state)) {
-						growable.performBonemeal(serverLevel, level.random, currentPos, state);
+					if (growable.isBonemealSuccess(level, level.getRandom(), currentPos, state)) {
+						growable.performBonemeal(serverLevel, level.getRandom(), currentPos, state);
 						player.gameEvent(GameEvent.ITEM_INTERACT_FINISH);
 						level.levelEvent(LevelEvent.PARTICLES_AND_SOUND_PLANT_GROWTH, currentPos, 0);
 					}
@@ -137,7 +139,7 @@ public class HarvestGoddess extends PEToggleItem implements IPedestalItem {
 	}
 
 	private boolean plantSeeds(Level level, Player player, BlockPos pos) {
-		List<ItemStack> seeds = getAllSeeds(player.getInventory().items);
+		List<ItemStack> seeds = getAllSeeds(player.getInventory().getNonEquipmentItems());
 		if (seeds.isEmpty()) {
 			return false;
 		}

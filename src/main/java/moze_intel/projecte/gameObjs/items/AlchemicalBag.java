@@ -9,7 +9,7 @@ import moze_intel.projecte.gameObjs.registries.PEItems;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -18,6 +18,7 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import moze_intel.projecte.api.item_handlers.IItemHandler;
+import moze_intel.projecte.utils.ItemHelper;
 import moze_intel.projecte.utils.OpenScreenHelper;
 import moze_intel.projecte.api.item_handlers.IItemHandlerModifiable;
 import org.jetbrains.annotations.NotNull;
@@ -33,16 +34,16 @@ public class AlchemicalBag extends ItemPE {
 
 	@NotNull
 	@Override
-	public InteractionResultHolder<ItemStack> use(@NotNull Level level, @NotNull Player player, @NotNull InteractionHand hand) {
+	public InteractionResult use(@NotNull Level level, @NotNull Player player, @NotNull InteractionHand hand) {
 		if (!level.isClientSide()) {
 			OpenScreenHelper.openMenuWithData(player, new ContainerProvider(player.getItemInHand(hand), hand), buf -> {
 				buf.writeEnum(hand);
-				buf.writeByte(player.getInventory().selected);
+				buf.writeByte(player.getInventory().getSelectedSlot());
 				buf.writeBoolean(false);
 			});
 		}
 
-		return InteractionResultHolder.success(player.getItemInHand(hand));
+		return ItemHelper.actionResultFromType(InteractionResult.SUCCESS, player.getItemInHand(hand));
 	}
 
 	public static ItemStack getFirstBagWithSuctionItem(Player player, NonNullList<ItemStack> inventory) {
@@ -84,7 +85,7 @@ public class AlchemicalBag extends ItemPE {
 		@Override
 		public AbstractContainerMenu createMenu(int windowId, @NotNull Inventory playerInventory, @NotNull Player player) {
 			IItemHandlerModifiable inv = (IItemHandlerModifiable) Objects.requireNonNull(PECapabilities.ALCH_BAG_CAPABILITY.find(player)).getBag(color);
-			return new AlchBagContainer(windowId, playerInventory, hand, inv, playerInventory.selected, false);
+			return new AlchBagContainer(windowId, playerInventory, hand, inv, playerInventory.getSelectedSlot(), false);
 		}
 
 		@NotNull

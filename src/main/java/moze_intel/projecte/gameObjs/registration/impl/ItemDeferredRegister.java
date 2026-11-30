@@ -115,8 +115,15 @@ public class ItemDeferredRegister extends PEDeferredRegister<Item> {
 		@NotNull
 		@Override
 		public Item.Properties durability(int maxDamage) {
-			//NO-OP super setting durability components
+			// Matter tools use charge rather than durability.
 			return this;
+		}
+
+		@NotNull
+		@Override
+		public Item.Properties enchantable(int enchantmentValue) {
+			// The vanilla component requires a positive value; zero means no component.
+			return enchantmentValue > 0 ? super.enchantable(enchantmentValue) : this;
 		}
 	}
 }
