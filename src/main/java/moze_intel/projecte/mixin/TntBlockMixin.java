@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.TntBlock;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.gamerules.GameRules;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -25,6 +26,7 @@ public abstract class TntBlockMixin {
 		if (level.getBlockState(pos).getBlock() instanceof ProjectETNT tnt) {
 			if (level instanceof ServerLevel serverLevel && serverLevel.getGameRules().get(GameRules.TNT_EXPLODES)) {
 				tnt.createAndAddEntity(serverLevel, pos, null);
+				serverLevel.gameEvent(null, GameEvent.PRIME_FUSE, pos);
 				cir.setReturnValue(true);
 			} else {
 				cir.setReturnValue(false);
