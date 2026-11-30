@@ -1,6 +1,13 @@
 {
   "pack": {
-    "pack_format": 48,
-    "description": "ProjectEF: Avaritia matter singularity recipes"
+    "description": "ProjectEF: Avaritia matter singularity recipes",
+    "min_format": [
+      101,
+      1
+    ],
+    "max_format": [
+      101,
+      1
+    ]
   }
 }
